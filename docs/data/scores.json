@@ -27,6 +27,32 @@
     }
    }
   },
+  "features_0_2.json": {
+   "scenarios": 4,
+   "steps": 71,
+   "targets": {
+    "sim": {
+     "agree": 3,
+     "outcome": 0.9296,
+     "keys": 0.9296,
+     "values": 0.9296,
+     "message": 0.9296
+    }
+   }
+  },
+  "fixes_0_2.json": {
+   "scenarios": 5,
+   "steps": 64,
+   "targets": {
+    "sim": {
+     "agree": 5,
+     "outcome": 1.0,
+     "keys": 1.0,
+     "values": 1.0,
+     "message": 1.0
+    }
+   }
+  },
   "gemini_r1a.json": {
    "scenarios": 40,
    "steps": 427,
@@ -86,11 +112,11 @@
    "steps": 423,
    "targets": {
     "sim": {
-     "agree": 39,
-     "outcome": 0.9976,
-     "keys": 0.9976,
-     "values": 0.9976,
-     "message": 0.9811
+     "agree": 40,
+     "outcome": 1.0,
+     "keys": 1.0,
+     "values": 1.0,
+     "message": 0.9835
     },
     "moto": {
      "agree": 0,
@@ -113,11 +139,11 @@
    "steps": 616,
    "targets": {
     "sim": {
-     "agree": 23,
-     "outcome": 0.9692,
-     "keys": 0.9383,
-     "values": 0.8994,
-     "message": 0.961
+     "agree": 32,
+     "outcome": 0.9984,
+     "keys": 0.9838,
+     "values": 0.9578,
+     "message": 0.9919
     },
     "moto": {
      "agree": 0,
@@ -140,11 +166,11 @@
    "steps": 408,
    "targets": {
     "sim": {
-     "agree": 35,
-     "outcome": 0.9853,
-     "keys": 0.973,
-     "values": 0.9583,
-     "message": 0.9804
+     "agree": 37,
+     "outcome": 0.9975,
+     "keys": 0.9926,
+     "values": 0.9706,
+     "message": 0.9926
     },
     "moto": {
      "agree": 0,
@@ -159,6 +185,33 @@
      "keys": 0.3382,
      "values": 0.3382,
      "message": 0.8652
+    }
+   }
+  },
+  "holdout_c.json": {
+   "scenarios": 40,
+   "steps": 415,
+   "targets": {
+    "sim": {
+     "agree": 36,
+     "outcome": 0.9807,
+     "keys": 0.9759,
+     "values": 0.9687,
+     "message": 0.9735
+    },
+    "moto": {
+     "agree": 0,
+     "outcome": 0.9373,
+     "keys": 0.2651,
+     "values": 0.2602,
+     "message": 0.9301
+    },
+    "localstack": {
+     "agree": 0,
+     "outcome": 0.8554,
+     "keys": 0.3687,
+     "values": 0.3639,
+     "message": 0.8554
     }
    }
   }
@@ -207,6 +260,33 @@
     "outcome": 0.985,
     "keys": 0.973,
     "values": 0.958
+   }
+  },
+  "fixes_0_2.json": {
+   "code": "f9adb0c",
+   "sim": {
+    "agree": 0,
+    "outcome": 0.781,
+    "keys": 0.609,
+    "values": 0.531
+   }
+  },
+  "features_0_2.json": {
+   "code": "ae87b48",
+   "sim": {
+    "agree": 0,
+    "outcome": 0.31,
+    "keys": 0.254,
+    "values": 0.239
+   }
+  },
+  "holdout_c.json": {
+   "code": "9303fda",
+   "sim": {
+    "agree": 36,
+    "outcome": 0.981,
+    "keys": 0.976,
+    "values": 0.969
    }
   }
  }

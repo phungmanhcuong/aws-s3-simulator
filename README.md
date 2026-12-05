@@ -107,13 +107,13 @@ exceptions; the simulator only supplies what S3 would have answered. Details: [h
 The same scenarios, run on real S3 and on each emulator ([method and every number](docs/comparison.md)):
 
 <!-- scores -->
-Held-out scenarios (80 scenarios, 1024 calls; the engine was frozen before they were written and not changed after):
+Held-out scenarios (40 scenarios, 415 calls; the engine was frozen before they were written and not changed after):
 
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real S3 | 58 of 80 | 0 of 80 | 0 of 80 |
-| Calls with the same outcome (success, or the same error) | 97.6% | 94.9% | 88.1% |
-| Calls with the same response fields and values | 92.3% | 26.2% | 33.9% |
+| Scenarios that agree with real S3 | 36 of 40 | 0 of 40 | 0 of 40 |
+| Calls with the same outcome (success, or the same error) | 98.1% | 93.7% | 85.5% |
+| Calls with the same response fields and values | 96.9% | 26.0% | 36.4% |
 <!-- /scores -->
 
 > [!NOTE]

@@ -1,0 +1,6203 @@
+[
+ {
+  "name": "crud_object_lifecycle_headers",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "BucketArn": "arn:aws:s3:::${b1}",
+     "BucketRegion": "ap-southeast-1",
+     "AccessPointAlias": false
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LocationConstraint": "ap-southeast-1"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"a191475ae2bf7db9c7e320f7da455bbb\"",
+     "ChecksumCRC32": "hNvnPQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 7,
+     "ETag": "\"a191475ae2bf7db9c7e320f7da455bbb\"",
+     "CacheControl": "max-age=60",
+     "ContentDisposition": "inline",
+     "ContentEncoding": "identity",
+     "ContentLanguage": "en",
+     "ContentType": "application/json",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "author": "svc"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 7,
+     "ETag": "\"a191475ae2bf7db9c7e320f7da455bbb\"",
+     "ChecksumCRC32": "hNvnPQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "CacheControl": "max-age=60",
+     "ContentDisposition": "inline",
+     "ContentEncoding": "identity",
+     "ContentLanguage": "en",
+     "ContentType": "application/json",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "author": "svc"
+     },
+     "Body": {
+      "$len": 7,
+      "$md5": "a191475ae2bf7db9c7e320f7da455bbb",
+      "$text": "{\"v\":1}"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"b6709fa24206bc330da0393c004d048a\"",
+     "ChecksumCRC32": "2ADCqA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 17,
+     "ETag": "\"b6709fa24206bc330da0393c004d048a\"",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "author": "svc2"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "404",
+     "Message": "Not Found"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "empty_object_and_zero_byte_ops",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+     "ChecksumCRC32": "AAAAAA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 0,
+     "ETag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 0,
+     "ETag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+     "ChecksumCRC32": "AAAAAA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 0,
+      "$md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "$text": ""
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "AAAAAA=="
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "empty-copy.bin",
+       "LastModified": "<date>",
+       "ETag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 0,
+       "StorageClass": "STANDARD"
+      },
+      {
+       "Key": "empty.bin",
+       "LastModified": "<date>",
+       "ETag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 0,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url",
+     "KeyCount": 2
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "list_objects_v2_basic_pagination",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+     "ChecksumCRC32": "g9zvtw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+     "ChecksumCRC32": "GtW+DQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+     "ChecksumCRC32": "bdKOmw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+     "ChecksumCRC32": "87YbOA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"e4da3b7fbbce2345d7772b0674a318d5\"",
+     "ChecksumCRC32": "hLErrg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Contents": [
+      {
+       "Key": "a",
+       "LastModified": "<date>",
+       "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      },
+      {
+       "Key": "b",
+       "LastModified": "<date>",
+       "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url",
+     "KeyCount": 2,
+     "NextContinuationToken": "<CToken#1>"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Contents": [
+      {
+       "Key": "c",
+       "LastModified": "<date>",
+       "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      },
+      {
+       "Key": "d",
+       "LastModified": "<date>",
+       "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url",
+     "KeyCount": 2,
+     "ContinuationToken": "<CToken#1>",
+     "NextContinuationToken": "<CToken#2>"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "e",
+       "LastModified": "<date>",
+       "ETag": "\"e4da3b7fbbce2345d7772b0674a318d5\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url",
+     "KeyCount": 1,
+     "ContinuationToken": "<CToken#2>"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Contents": [
+      {
+       "Key": "c",
+       "LastModified": "<date>",
+       "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      },
+      {
+       "Key": "d",
+       "LastModified": "<date>",
+       "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url",
+     "KeyCount": 2,
+     "NextContinuationToken": "<CToken#3>",
+     "StartAfter": "b"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_objects_v2_prefix_delimiter_folders",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"0cc175b9c0f1b6a831c399e269772661\"",
+     "ChecksumCRC32": "6Le+Qw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"92eb5ffee6ae2fec3ad71c777531578f\"",
+     "ChecksumCRC32": "cb7v+Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"4a8a08f09d37b73795649038408b5f33\"",
+     "ChecksumCRC32": "Brnfbw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"4b43b0aee35624cd95b910189b3dc231\"",
+     "ChecksumCRC32": "bAn/nQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "root.txt",
+       "LastModified": "<date>",
+       "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 1000,
+     "CommonPrefixes": [
+      {
+       "Prefix": "logs/"
+      }
+     ],
+     "EncodingType": "url",
+     "KeyCount": 2
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "logs/readme.txt",
+       "LastModified": "<date>",
+       "ETag": "\"4b43b0aee35624cd95b910189b3dc231\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "logs/",
+     "Delimiter": "/",
+     "MaxKeys": 1000,
+     "CommonPrefixes": [
+      {
+       "Prefix": "logs/2025/"
+      },
+      {
+       "Prefix": "logs/2026/"
+      }
+     ],
+     "EncodingType": "url",
+     "KeyCount": 3
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "logs/2025/a.txt",
+       "LastModified": "<date>",
+       "ETag": "\"0cc175b9c0f1b6a831c399e269772661\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      },
+      {
+       "Key": "logs/2025/b.txt",
+       "LastModified": "<date>",
+       "ETag": "\"92eb5ffee6ae2fec3ad71c777531578f\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "logs/2025/",
+     "Delimiter": "/",
+     "MaxKeys": 1000,
+     "EncodingType": "url",
+     "KeyCount": 2
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "logs/2025/a.txt",
+       "LastModified": "<date>",
+       "ETag": "\"0cc175b9c0f1b6a831c399e269772661\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "Key": "logs/2025/b.txt",
+       "LastModified": "<date>",
+       "ETag": "\"92eb5ffee6ae2fec3ad71c777531578f\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "Key": "logs/2026/c.txt",
+       "LastModified": "<date>",
+       "ETag": "\"4a8a08f09d37b73795649038408b5f33\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "Key": "logs/readme.txt",
+       "LastModified": "<date>",
+       "ETag": "\"4b43b0aee35624cd95b910189b3dc231\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "logs/",
+     "MaxKeys": 1000,
+     "EncodingType": "url",
+     "KeyCount": 4
+    }
+   }
+  ]
+ },
+ {
+  "name": "cross_bucket_copy_and_metadata_replace",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b2}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b2}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"321c3cf486ed509164edec1e1981fec8\"",
+     "ChecksumCRC32": "QixqFQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"321c3cf486ed509164edec1e1981fec8\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "QixqFQ=="
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 7,
+     "ETag": "\"321c3cf486ed509164edec1e1981fec8\"",
+     "CacheControl": "no-store",
+     "ContentType": "text/csv",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "k2": "v2",
+      "k1": "v1"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"321c3cf486ed509164edec1e1981fec8\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "QixqFQ=="
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 7,
+     "ETag": "\"321c3cf486ed509164edec1e1981fec8\"",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "k3": "v3"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 7,
+     "ETag": "\"321c3cf486ed509164edec1e1981fec8\"",
+     "ChecksumCRC32": "QixqFQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "k3": "v3"
+     },
+     "Body": {
+      "$len": 7,
+      "$md5": "321c3cf486ed509164edec1e1981fec8",
+      "$text": "payload"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "batch_delete_objects_and_quiet_mode",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+     "ChecksumCRC32": "g9zvtw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+     "ChecksumCRC32": "GtW+DQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+     "ChecksumCRC32": "bdKOmw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+     "ChecksumCRC32": "87YbOA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Deleted": [
+      {
+       "Key": "never-existed"
+      },
+      {
+       "Key": "k2"
+      },
+      {
+       "Key": "k1"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "k3",
+       "LastModified": "<date>",
+       "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      },
+      {
+       "Key": "k4",
+       "LastModified": "<date>",
+       "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url",
+     "KeyCount": 2
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url",
+     "KeyCount": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_basic_update_delete_restore",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Status": "Enabled"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+     "ChecksumCRC32": "aWLMtQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"1b267619c4812cc46ee281747884ca50\"",
+     "ChecksumCRC32": "8GudDw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"1b267619c4812cc46ee281747884ca50\"",
+     "ChecksumCRC32": "8GudDw==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#2>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 2,
+      "$md5": "1b267619c4812cc46ee281747884ca50",
+      "$text": "v2"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+     "ChecksumCRC32": "aWLMtQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#1>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 2,
+      "$md5": "6654c734ccab8f440ff0825eb443dc7f",
+      "$text": "v1"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"1b267619c4812cc46ee281747884ca50\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "doc",
+       "VersionId": "<VersionId#2>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "doc",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#3>"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#3>"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"1b267619c4812cc46ee281747884ca50\"",
+     "ChecksumCRC32": "8GudDw==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#2>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 2,
+      "$md5": "1b267619c4812cc46ee281747884ca50",
+      "$text": "v2"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_single_part_lifecycle",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "small.mpu",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "small.mpu",
+     "NextUploadIdMarker": "<UploadId#1>",
+     "MaxUploads": 1000,
+     "IsTruncated": false,
+     "Uploads": [
+      {
+       "UploadId": "<UploadId#1>",
+       "Key": "small.mpu",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"cbb59634fd6fab49ca9e15b3096a35af\"",
+     "ChecksumCRC32": "IlwSOQ=="
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "Key": "small.mpu",
+     "UploadId": "<UploadId#1>",
+     "PartNumberMarker": 0,
+     "NextPartNumberMarker": 1,
+     "MaxParts": 1000,
+     "IsTruncated": false,
+     "Parts": [
+      {
+       "PartNumber": 1,
+       "LastModified": "<date>",
+       "ETag": "\"cbb59634fd6fab49ca9e15b3096a35af\"",
+       "Size": 9
+      }
+     ],
+     "Initiator": {
+      "ID": "<owner>"
+     },
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/small.mpu",
+     "Bucket": "${b1}",
+     "Key": "small.mpu",
+     "ETag": "\"4115b82ac7fc7a990770b30f73064ae3-1\"",
+     "ChecksumCRC64NVME": "F0qATW8OOhk=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 9,
+     "ETag": "\"4115b82ac7fc7a990770b30f73064ae3-1\"",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "origin": "mpu"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 9,
+     "ETag": "\"4115b82ac7fc7a990770b30f73064ae3-1\"",
+     "ChecksumCRC64NVME": "F0qATW8OOhk=",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "origin": "mpu"
+     },
+     "Body": {
+      "$len": 9,
+      "$md5": "cbb59634fd6fab49ca9e15b3096a35af",
+      "$text": "tiny-part"
+     }
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "",
+     "NextUploadIdMarker": "",
+     "MaxUploads": 1000,
+     "IsTruncated": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_two_part_upload_and_part_read",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "big.bin",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"79b281060d337b9b2b84ccf390adcf74\"",
+     "ChecksumCRC32": "r/zBbw=="
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"7aea2552dfe7eb84b9443b6fc9ba6e01\"",
+     "ChecksumCRC32": "fDe0XQ=="
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "Key": "big.bin",
+     "UploadId": "<UploadId#1>",
+     "PartNumberMarker": 0,
+     "NextPartNumberMarker": 1,
+     "MaxParts": 1,
+     "IsTruncated": true,
+     "Parts": [
+      {
+       "PartNumber": 1,
+       "LastModified": "<date>",
+       "ETag": "\"79b281060d337b9b2b84ccf390adcf74\"",
+       "Size": 5242880
+      }
+     ],
+     "Initiator": {
+      "ID": "<owner>"
+     },
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "Key": "big.bin",
+     "UploadId": "<UploadId#1>",
+     "PartNumberMarker": 1,
+     "NextPartNumberMarker": 2,
+     "MaxParts": 1000,
+     "IsTruncated": false,
+     "Parts": [
+      {
+       "PartNumber": 2,
+       "LastModified": "<date>",
+       "ETag": "\"7aea2552dfe7eb84b9443b6fc9ba6e01\"",
+       "Size": 4
+      }
+     ],
+     "Initiator": {
+      "ID": "<owner>"
+     },
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/big.bin",
+     "Bucket": "${b1}",
+     "Key": "big.bin",
+     "ETag": "\"30dcfd3901d1c613b7fb532281748544-2\"",
+     "ChecksumCRC64NVME": "b4bnuwQ4s4A=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5242880,
+     "ETag": "\"30dcfd3901d1c613b7fb532281748544-2\"",
+     "ContentType": "binary/octet-stream",
+     "ContentRange": "bytes 0-5242879/5242884",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "PartsCount": 2
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5242880,
+     "ETag": "\"30dcfd3901d1c613b7fb532281748544-2\"",
+     "ContentRange": "bytes 0-5242879/5242884",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "PartsCount": 2,
+     "Body": {
+      "$len": 5242880,
+      "$md5": "79b281060d337b9b2b84ccf390adcf74"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 4,
+     "ETag": "\"30dcfd3901d1c613b7fb532281748544-2\"",
+     "ContentRange": "bytes 5242880-5242883/5242884",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "PartsCount": 2,
+     "Body": {
+      "$len": 4,
+      "$md5": "7aea2552dfe7eb84b9443b6fc9ba6e01",
+      "$text": "tail"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_abort_and_cleanup_errors",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "aborted.bin",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"5a8f4fa2aeab5431888ee8a18ce3bcea\"",
+     "ChecksumCRC32": "lQZxLg=="
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "Key": "aborted.bin",
+     "UploadId": "<UploadId#1>",
+     "PartNumberMarker": 0,
+     "NextPartNumberMarker": 1,
+     "MaxParts": 1000,
+     "IsTruncated": false,
+     "Parts": [
+      {
+       "PartNumber": 1,
+       "LastModified": "<date>",
+       "ETag": "\"5a8f4fa2aeab5431888ee8a18ce3bcea\"",
+       "Size": 5
+      }
+     ],
+     "Initiator": {
+      "ID": "<owner>"
+     },
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "aborted.bin",
+     "NextUploadIdMarker": "<UploadId#1>",
+     "MaxUploads": 1000,
+     "IsTruncated": false,
+     "Uploads": [
+      {
+       "UploadId": "<UploadId#1>",
+       "Key": "aborted.bin",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "",
+     "NextUploadIdMarker": "",
+     "MaxUploads": 1000,
+     "IsTruncated": false
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchUpload",
+     "Message": "The specified upload does not exist. The upload ID may be invalid, or the upload may have been aborted or completed."
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchUpload",
+     "Message": "The specified upload does not exist. The upload ID may be invalid, or the upload may have been aborted or completed."
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "object_tagging_crud_and_put_header",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"49f68a5c8493ec2c0bf489821c21fc3b\"",
+     "ChecksumCRC32": "2JMqrA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"49f68a5c8493ec2c0bf489821c21fc3b\"",
+     "ChecksumCRC32": "2JMqrA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "TagCount": 2,
+     "Body": {
+      "$len": 2,
+      "$md5": "49f68a5c8493ec2c0bf489821c21fc3b",
+      "$text": "hi"
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "team",
+       "Value": "core"
+      },
+      {
+       "Key": "env",
+       "Value": "prod"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "env",
+       "Value": "staging"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"49f68a5c8493ec2c0bf489821c21fc3b\"",
+     "ChecksumCRC32": "2JMqrA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 2,
+      "$md5": "49f68a5c8493ec2c0bf489821c21fc3b",
+      "$text": "hi"
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": []
+    }
+   },
+   {
+    "op": "DeleteObjectTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "bucket_tagging_crud_and_errors",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchTagSet",
+     "Message": "The TagSet does not exist"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "app",
+       "Value": "billing"
+      },
+      {
+       "Key": "env",
+       "Value": "test"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "app",
+       "Value": "core"
+      }
+     ]
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchTagSet",
+     "Message": "The TagSet does not exist"
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "bucket_defaults_pab_and_ownership",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+     }
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutPublicAccessBlock",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": false,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": false
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchPublicAccessBlockConfiguration",
+     "Message": "The public access block configuration was not found"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerPreferred"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteBucketOwnershipControls",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "OwnershipControlsNotFoundError",
+     "Message": "The bucket ownership controls were not found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_multipart_upload_and_part_copy",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>",
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "<UploadId#3>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"b6a21f3700f4729c89bec27df990d302\"",
+     "ChecksumCRC32": "Znawhw==",
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "CopySourceVersionId": "<VersionId#1>",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>",
+     "CopyPartResult": {
+      "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+      "LastModified": "<date>"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/k",
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ETag": "\"5bbd86736f8dcb51121271e5986e5da9-2\"",
+     "ChecksumCRC64NVME": "O+HJNxYcja8=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"5bbd86736f8dcb51121271e5986e5da9-2\"",
+       "ChecksumAlgorithm": [
+        "CRC64NVME"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 5242890,
+       "StorageClass": "STANDARD",
+       "Key": "k",
+       "VersionId": "<VersionId#2>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 10,
+       "StorageClass": "STANDARD",
+       "Key": "k",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#1>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 10,
+      "$md5": "781e5e245d69b566979b86e28d23f2c7",
+      "$text": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5242880,
+     "ETag": "\"5bbd86736f8dcb51121271e5986e5da9-2\"",
+     "VersionId": "<VersionId#2>",
+     "ContentType": "binary/octet-stream",
+     "ContentRange": "bytes 0-5242879/5242890",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "PartsCount": 2
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#4>",
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "UploadId": "<UploadId#5>"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "CopySourceVersionId": "<VersionId#2>",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#4>",
+     "CopyPartResult": {
+      "ETag": "\"25be798d7e111e9fadb6769931ded8c2\"",
+      "LastModified": "<date>"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#4>",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/k2",
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "ETag": "\"35aacac75a8ed4589dc2998a6cd7200b-1\"",
+     "ChecksumCRC64NVME": "3KyDSFbdMxk=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"35aacac75a8ed4589dc2998a6cd7200b-1\"",
+     "ChecksumCRC64NVME": "3KyDSFbdMxk=",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#4>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 10,
+      "$md5": "25be798d7e111e9fadb6769931ded8c2",
+      "$text": "ababababab"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "tags_with_versioning_and_delete_markers",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+     "ChecksumCRC32": "aWLMtQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"1b267619c4812cc46ee281747884ca50\"",
+     "ChecksumCRC32": "8GudDw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#2>",
+     "TagSet": [
+      {
+       "Key": "stage",
+       "Value": "v2"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#1>",
+     "TagSet": [
+      {
+       "Key": "stage",
+       "Value": "v1"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#1>",
+     "TagSet": [
+      {
+       "Key": "stage",
+       "Value": "v1-edited"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#2>",
+     "TagSet": [
+      {
+       "Key": "stage",
+       "Value": "v2"
+      }
+     ]
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#3>"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": false,
+    "status": 405,
+    "error": {
+     "Code": "MethodNotAllowed",
+     "Message": "The specified method is not allowed against this resource."
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": false,
+    "status": 405,
+    "error": {
+     "Code": "MethodNotAllowed",
+     "Message": "The specified method is not allowed against this resource."
+    }
+   },
+   {
+    "op": "DeleteObjectTagging",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#1>",
+     "TagSet": []
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#2>",
+     "TagSet": [
+      {
+       "Key": "stage",
+       "Value": "v2"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "tags_with_copy_object_directives",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b2}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b2}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"900150983cd24fb0d6963f7d28e17f72\"",
+     "ChecksumCRC32": "NSRBwg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"900150983cd24fb0d6963f7d28e17f72\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "NSRBwg=="
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "k1",
+       "Value": "v1"
+      },
+      {
+       "Key": "k2",
+       "Value": "v2"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"900150983cd24fb0d6963f7d28e17f72\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "NSRBwg=="
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "new",
+       "Value": "yes"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"900150983cd24fb0d6963f7d28e17f72\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "NSRBwg=="
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": []
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"900150983cd24fb0d6963f7d28e17f72\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "NSRBwg=="
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "k1",
+       "Value": "v1"
+      },
+      {
+       "Key": "k2",
+       "Value": "v2"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_headers_with_range_get",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"4032af8d61035123906e58e067140cc5\"",
+     "ChecksumCRC32": "aMTwMw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 4,
+     "ETag": "\"4032af8d61035123906e58e067140cc5\"",
+     "ContentRange": "bytes 2-5/16",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 4,
+      "$md5": "81b073de9370ea873f548e31b8adc081",
+      "$text": "2345"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 304,
+    "error": {
+     "Code": "304",
+     "Message": "Not Modified"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 4,
+     "ETag": "\"4032af8d61035123906e58e067140cc5\"",
+     "ContentRange": "bytes 2-5/16",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 4,
+      "$md5": "81b073de9370ea873f548e31b8adc081",
+      "$text": "2345"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 304,
+    "error": {
+     "Code": "304",
+     "Message": "Not Modified"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "412",
+     "Message": "Precondition Failed"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 304,
+    "error": {
+     "Code": "304",
+     "Message": "Not Modified"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delimiters_with_paging_v2_and_v1",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+     "ChecksumCRC32": "g9zvtw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+     "ChecksumCRC32": "GtW+DQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+     "ChecksumCRC32": "bdKOmw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+     "ChecksumCRC32": "87YbOA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"e4da3b7fbbce2345d7772b0674a318d5\"",
+     "ChecksumCRC32": "hLErrg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"1679091c5a880faf6fb5e6087eb1b2dc\"",
+     "ChecksumCRC32": "Hbh6FA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"8f14e45fceea167a5a36dedd4bea2543\"",
+     "ChecksumCRC32": "ar9Kgg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Contents": [
+      {
+       "Key": "a",
+       "LastModified": "<date>",
+       "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "CommonPrefixes": [
+      {
+       "Prefix": "b/"
+      }
+     ],
+     "EncodingType": "url",
+     "KeyCount": 2,
+     "NextContinuationToken": "<CToken#1>"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Contents": [
+      {
+       "Key": "c",
+       "LastModified": "<date>",
+       "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "CommonPrefixes": [
+      {
+       "Prefix": "d/"
+      }
+     ],
+     "EncodingType": "url",
+     "KeyCount": 2,
+     "ContinuationToken": "<CToken#1>",
+     "NextContinuationToken": "<CToken#2>"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "e",
+       "LastModified": "<date>",
+       "ETag": "\"8f14e45fceea167a5a36dedd4bea2543\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "EncodingType": "url",
+     "KeyCount": 1,
+     "ContinuationToken": "<CToken#2>"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Marker": "",
+     "NextMarker": "b/",
+     "Contents": [
+      {
+       "Key": "a",
+       "LastModified": "<date>",
+       "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "CommonPrefixes": [
+      {
+       "Prefix": "b/"
+      }
+     ],
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Marker": "b/",
+     "NextMarker": "d/",
+     "Contents": [
+      {
+       "Key": "c",
+       "LastModified": "<date>",
+       "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "CommonPrefixes": [
+      {
+       "Prefix": "d/"
+      }
+     ],
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Marker": "d/",
+     "Contents": [
+      {
+       "Key": "e",
+       "LastModified": "<date>",
+       "ETag": "\"8f14e45fceea167a5a36dedd4bea2543\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Marker": "",
+     "Contents": [
+      {
+       "Key": "a",
+       "LastModified": "<date>",
+       "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "Key": "b/1",
+       "LastModified": "<date>",
+       "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url"
+    }
+   }
+  ]
+ },
+ {
+  "name": "checksum_sha256_multipart_and_copy",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ChecksumAlgorithm": "SHA256",
+     "ChecksumType": "COMPOSITE",
+     "Bucket": "${b1}",
+     "Key": "ck.bin",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"4f08eef4096726bff1125e1b1b734644\"",
+     "ChecksumSHA256": "26Z6R2+niXOquwh/IUoQEPO+vKBTZ04K9Q3+WlghEr4="
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"2151a2bc77807b81113febbf50c4bc95\"",
+     "ChecksumSHA256": "aNYX1tLuVxWvd9l5VWbPq6mkOjPRTLvJWDHFB8k1utE="
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "The upload was created using a sha256 checksum. The complete request must include the checksum for each part. It was missing for part 1 in the request."
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/ck.bin",
+     "Bucket": "${b1}",
+     "Key": "ck.bin",
+     "ETag": "\"785226831a201b8e61327aab68128269-2\"",
+     "ChecksumSHA256": "D5QSQq11K9kuCtliGCDDSZYzMB2Ahz+SttGLjqsUwKQ=-2",
+     "ChecksumType": "COMPOSITE"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5242882,
+     "ChecksumSHA256": "D5QSQq11K9kuCtliGCDDSZYzMB2Ahz+SttGLjqsUwKQ=-2",
+     "ChecksumType": "COMPOSITE",
+     "ETag": "\"785226831a201b8e61327aab68128269-2\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5242882,
+     "ETag": "\"785226831a201b8e61327aab68128269-2\"",
+     "ChecksumSHA256": "D5QSQq11K9kuCtliGCDDSZYzMB2Ahz+SttGLjqsUwKQ=-2",
+     "ChecksumType": "COMPOSITE",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5242882,
+      "$md5": "c35a9854b21fcabc1f95b400d77e4292"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"c35a9854b21fcabc1f95b400d77e4292\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumSHA256": "ee0sk0IlPib7Rskce2kvBruoUDiVz7+h+aWmAnjRM9E="
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5242882,
+     "ChecksumSHA256": "ee0sk0IlPib7Rskce2kvBruoUDiVz7+h+aWmAnjRM9E=",
+     "ChecksumType": "FULL_OBJECT",
+     "ETag": "\"c35a9854b21fcabc1f95b400d77e4292\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "checksum_crc32_put_get_range_and_copy",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"5eb63bbbe01eeed093cb22bb8f5acdc3\"",
+     "ChecksumCRC32": "DUoRhQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 11,
+     "ETag": "\"5eb63bbbe01eeed093cb22bb8f5acdc3\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 11,
+     "ChecksumCRC32": "DUoRhQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ETag": "\"5eb63bbbe01eeed093cb22bb8f5acdc3\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 11,
+     "ETag": "\"5eb63bbbe01eeed093cb22bb8f5acdc3\"",
+     "ChecksumCRC32": "DUoRhQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 11,
+      "$md5": "5eb63bbbe01eeed093cb22bb8f5acdc3",
+      "$text": "hello world"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"5eb63bbbe01eeed093cb22bb8f5acdc3\"",
+     "ContentRange": "bytes 0-4/11",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "5d41402abc4b2a76b9719d911017c592",
+      "$text": "hello"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"5eb63bbbe01eeed093cb22bb8f5acdc3\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "DUoRhQ=="
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 11,
+     "ChecksumCRC32": "DUoRhQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ETag": "\"5eb63bbbe01eeed093cb22bb8f5acdc3\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "BadDigest",
+     "Message": "The CRC32 you specified did not match the calculated checksum."
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "404",
+     "Message": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_suspended_null_version_semantics",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"6ff4ecf7bb13d01355522fb0c4245400\"",
+     "ChecksumCRC32": "Qh3LqQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+     "ChecksumCRC32": "aWLMtQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Status": "Suspended"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"4443fdad986f5da7f6fa240f56853f80\"",
+     "ChecksumCRC32": "zElHvw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"4443fdad986f5da7f6fa240f56853f80\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 11,
+       "StorageClass": "STANDARD",
+       "Key": "k",
+       "VersionId": "null",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "k",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"910377e1a4e1b62dd3ac5f3699e72f7e\"",
+     "ChecksumCRC32": "VUAWBQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"910377e1a4e1b62dd3ac5f3699e72f7e\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 11,
+       "StorageClass": "STANDARD",
+       "Key": "k",
+       "VersionId": "null",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "k",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "k",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "DeleteMarkers": [
+      {
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Key": "k",
+       "VersionId": "null",
+       "IsLatest": true,
+       "LastModified": "<date>"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+     "ChecksumCRC32": "aWLMtQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#1>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 2,
+      "$md5": "6654c734ccab8f440ff0825eb443dc7f",
+      "$text": "v1"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_versioned_mixed_and_restore",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"8a8bb7cd343aa2ad99b7d762030857a2\"",
+     "ChecksumCRC32": "bOFIIw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"693a9fdd4c2fd0700968fba0d07ff3c0\"",
+     "ChecksumCRC32": "9egZmQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"edbab45572c72a5d9440b40bcc0500c0\"",
+     "ChecksumCRC32": "R8wb4A==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#3>"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Deleted": [
+      {
+       "Key": "b",
+       "VersionId": "<VersionId#3>"
+      },
+      {
+       "Key": "a",
+       "DeleteMarker": true,
+       "DeleteMarkerVersionId": "<DeleteVersionId#4>"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"693a9fdd4c2fd0700968fba0d07ff3c0\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "a",
+       "VersionId": "<VersionId#2>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"8a8bb7cd343aa2ad99b7d762030857a2\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "a",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "DeleteMarkers": [
+      {
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Key": "a",
+       "VersionId": "<VersionId#5>",
+       "IsLatest": true,
+       "LastModified": "<date>"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Deleted": [
+      {
+       "Key": "a",
+       "VersionId": "<VersionId#5>",
+       "DeleteMarker": true,
+       "DeleteMarkerVersionId": "<DeleteVersionId#4>"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"693a9fdd4c2fd0700968fba0d07ff3c0\"",
+     "ChecksumCRC32": "9egZmQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#2>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 2,
+      "$md5": "693a9fdd4c2fd0700968fba0d07ff3c0",
+      "$text": "a2"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"693a9fdd4c2fd0700968fba0d07ff3c0\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "a",
+       "VersionId": "<VersionId#2>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"8a8bb7cd343aa2ad99b7d762030857a2\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 2,
+       "StorageClass": "STANDARD",
+       "Key": "a",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_source_version_and_conditionals",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"149603e6c03516362a8da23f624db945\"",
+     "ChecksumCRC32": "P13U5Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"22af645d1859cb5ca6da0c484f1f37ea\"",
+     "ChecksumCRC32": "a+NERQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "CopySourceVersionId": "<VersionId#1>",
+     "VersionId": "<VersionId#3>",
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"149603e6c03516362a8da23f624db945\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "P13U5Q=="
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 3,
+     "ETag": "\"149603e6c03516362a8da23f624db945\"",
+     "ChecksumCRC32": "P13U5Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#3>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 3,
+      "$md5": "149603e6c03516362a8da23f624db945",
+      "$text": "old"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "CopySourceVersionId": "<VersionId#1>",
+     "VersionId": "<VersionId#4>",
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"149603e6c03516362a8da23f624db945\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "P13U5Q=="
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#5>"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "CopySourceVersionId": "<VersionId#1>",
+     "VersionId": "<VersionId#6>",
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"149603e6c03516362a8da23f624db945\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "P13U5Q=="
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 3,
+     "ETag": "\"149603e6c03516362a8da23f624db945\"",
+     "ChecksumCRC32": "P13U5Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#6>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 3,
+      "$md5": "149603e6c03516362a8da23f624db945",
+      "$text": "old"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_writes_put_copy_mpu_delete",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"8b04d5e3775d298e78455efc5ca404d5\"",
+     "ChecksumCRC32": "knHuVw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"a9f0e61a137d86aa9db53465e0801612\"",
+     "ChecksumCRC32": "th8RaQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "lock",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"8a97a2266a2751fb4967e9ccc4f50157\"",
+     "ChecksumCRC32": "sB59JA=="
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "DeleteObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "404",
+     "Message": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_object_versions_pagination_and_delimiter",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+     "ChecksumCRC32": "g9zvtw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+     "ChecksumCRC32": "GtW+DQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#3>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+     "ChecksumCRC32": "bdKOmw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#4>"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+     "ChecksumCRC32": "87YbOA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#5>"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "NextKeyMarker": "dir/a",
+     "NextVersionIdMarker": "<VersionId#2>",
+     "Versions": [
+      {
+       "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/a",
+       "VersionId": "<VersionId#2>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "DeleteMarkers": [
+      {
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Key": "dir/a",
+       "VersionId": "<VersionId#3>",
+       "IsLatest": true,
+       "LastModified": "<date>"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "KeyMarker": "dir/a",
+     "VersionIdMarker": "<VersionId#2>",
+     "NextKeyMarker": "dir/b",
+     "NextVersionIdMarker": "<VersionId#4>",
+     "Versions": [
+      {
+       "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/a",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/b",
+       "VersionId": "<VersionId#4>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "dir/b",
+     "VersionIdMarker": "<VersionId#4>",
+     "Versions": [
+      {
+       "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "root",
+       "VersionId": "<VersionId#5>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 2,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"a87ff679a2f3e71d9181a67b7542122c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "root",
+       "VersionId": "<VersionId#5>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 1000,
+     "CommonPrefixes": [
+      {
+       "Prefix": "dir/"
+      }
+     ],
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/a",
+       "VersionId": "<VersionId#2>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/a",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": false,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/b",
+       "VersionId": "<VersionId#4>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "DeleteMarkers": [
+      {
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Key": "dir/a",
+       "VersionId": "<VersionId#3>",
+       "IsLatest": true,
+       "LastModified": "<date>"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "dir/",
+     "Delimiter": "/",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_overwrite_part_and_subset_complete",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "subset.txt",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"8b04d5e3775d298e78455efc5ca404d5\"",
+     "ChecksumCRC32": "knHuVw=="
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"a9f0e61a137d86aa9db53465e0801612\"",
+     "ChecksumCRC32": "th8RaQ=="
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"2c2624a5059934a947d6e25fe8332ade\"",
+     "ChecksumCRC32": "ZSUs5w=="
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "Key": "subset.txt",
+     "UploadId": "<UploadId#1>",
+     "PartNumberMarker": 0,
+     "NextPartNumberMarker": 2,
+     "MaxParts": 1000,
+     "IsTruncated": false,
+     "Parts": [
+      {
+       "PartNumber": 1,
+       "LastModified": "<date>",
+       "ETag": "\"2c2624a5059934a947d6e25fe8332ade\"",
+       "Size": 5
+      },
+      {
+       "PartNumber": 2,
+       "LastModified": "<date>",
+       "ETag": "\"a9f0e61a137d86aa9db53465e0801612\"",
+       "Size": 6
+      }
+     ],
+     "Initiator": {
+      "ID": "<owner>"
+     },
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/subset.txt",
+     "Bucket": "${b1}",
+     "Key": "subset.txt",
+     "ETag": "\"d5b75b74d190e578a0bdd4f0349711c6-1\"",
+     "ChecksumCRC64NVME": "ISBDlQxe7oY=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"d5b75b74d190e578a0bdd4f0349711c6-1\"",
+     "ChecksumCRC64NVME": "ISBDlQxe7oY=",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "2c2624a5059934a947d6e25fe8332ade",
+      "$text": "FIRST"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"d5b75b74d190e578a0bdd4f0349711c6-1\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "url_encoding_type_special_keys_across_lists",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+     "ChecksumCRC32": "g9zvtw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+     "ChecksumCRC32": "GtW+DQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+     "ChecksumCRC32": "bdKOmw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 1000,
+     "CommonPrefixes": [
+      {
+       "Prefix": "dir/"
+      },
+      {
+       "Prefix": "space+dir/"
+      }
+     ],
+     "EncodingType": "url",
+     "KeyCount": 2
+    }
+   },
+   {
+    "op": "ListObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Marker": "",
+     "Name": "${b1}",
+     "Prefix": "",
+     "Delimiter": "/",
+     "MaxKeys": 1000,
+     "CommonPrefixes": [
+      {
+       "Prefix": "dir/"
+      },
+      {
+       "Prefix": "space+dir/"
+      }
+     ],
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/a+b%2Bc%2520d.txt",
+       "VersionId": "null",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "dir/caf%C3%A9.txt",
+       "VersionId": "null",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      },
+      {
+       "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD",
+       "Key": "space+dir/item+1",
+       "VersionId": "null",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "dir/a b+c.txt",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "dir/a+b%2Bc.txt",
+     "NextUploadIdMarker": "<UploadId#1>",
+     "MaxUploads": 1000,
+     "IsTruncated": false,
+     "Uploads": [
+      {
+       "UploadId": "<UploadId#1>",
+       "Key": "dir/a+b%2Bc.txt",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 1,
+     "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 1,
+     "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+     "ChecksumCRC32": "GtW+DQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 1,
+      "$md5": "c81e728d9d4c2f636f067f89cc14862c",
+      "$text": "2"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_marker_405_vs_404_semantics",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "404",
+     "Message": "Not Found"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 405,
+    "error": {
+     "Code": "MethodNotAllowed",
+     "Message": "The specified method is not allowed against this resource."
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 405,
+    "error": {
+     "Code": "405",
+     "Message": "Method Not Allowed"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "The source of a copy request may not specifically refer to a delete marker by version id."
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "ok": false,
+    "status": 405,
+    "error": {
+     "Code": "MethodNotAllowed",
+     "Message": "The specified method is not allowed against this resource."
+    }
+   }
+  ]
+ },
+ {
+  "name": "self_copy_illegal_without_metadata_directive",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"8d777f385d3dfec8815d20f7496026dc\"",
+     "ChecksumCRC32": "rfPzYw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "This copy request is illegal because it is trying to copy an object to itself without changing the object's metadata, storage class, website redirect location or encryption attributes."
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "This copy request is illegal because it is trying to copy an object to itself without changing the object's metadata, storage class, website redirect location or encryption attributes."
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"8d777f385d3dfec8815d20f7496026dc\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "rfPzYw=="
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 4,
+     "ETag": "\"8d777f385d3dfec8815d20f7496026dc\"",
+     "ContentType": "application/json",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "a": "2"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "This copy request is illegal because it is trying to copy an object to itself without changing the object's metadata, storage class, website redirect location or encryption attributes."
+    }
+   }
+  ]
+ },
+ {
+  "name": "range_header_quirks_and_edge_cases",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentRange": "bytes 0-9/10",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 10,
+      "$md5": "781e5e245d69b566979b86e28d23f2c7",
+      "$text": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 4,
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ContentRange": "bytes 6-9/10",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 4,
+      "$md5": "46d045ff5190f6ea93739da6c0aa19bc",
+      "$text": "6789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentRange": "bytes 0-9/10",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 10,
+      "$md5": "781e5e245d69b566979b86e28d23f2c7",
+      "$text": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 3,
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ContentRange": "bytes 7-9/10",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 3,
+      "$md5": "68053af2923e00204c3ca7c6a3150cf7",
+      "$text": "789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 416,
+    "error": {
+     "Code": "InvalidRange",
+     "Message": "The requested range is not satisfiable"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 10,
+      "$md5": "781e5e245d69b566979b86e28d23f2c7",
+      "$text": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 10,
+      "$md5": "781e5e245d69b566979b86e28d23f2c7",
+      "$text": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+     "ChecksumCRC32": "AAAAAA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 416,
+    "error": {
+     "Code": "InvalidRange",
+     "Message": "The requested range is not satisfiable"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_bucket_with_pending_mpu_vs_versions",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "pending",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"f4c9385f1902f7334b00b9b4ecd164de\"",
+     "ChecksumCRC32": "SQ9wxg=="
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b2}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b2}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"6654c734ccab8f440ff0825eb443dc7f\"",
+     "ChecksumCRC32": "aWLMtQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#3>"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Name": "${b2}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url",
+     "KeyCount": 0
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "ok": false,
+    "status": 409,
+    "error": {
+     "Code": "BucketNotEmpty",
+     "Message": "The bucket you tried to delete is not empty. You must delete all versions in the bucket."
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "VersionId": "<VersionId#2>"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#3>"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "multipart_error_codes_order_size_etag",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "errs",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"47bce5c74f589f4867dbd57e9ca9f808\"",
+     "ChecksumCRC32": "8AdzLQ=="
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"08f8e0260c64418510cefb2b06eee5cd\"",
+     "ChecksumCRC32": "QGXPDQ=="
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidPartOrder",
+     "Message": "The list of parts was not in ascending order. Parts must be ordered by part number."
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidPart",
+     "Message": "One or more of the specified parts could not be found.  The part may not have been uploaded, or the specified entity tag may not match the part's entity tag."
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "EntityTooSmall",
+     "Message": "Your proposed upload is smaller than the minimum allowed size"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "EntityTooSmall",
+     "Message": "Your proposed upload is smaller than the minimum allowed size"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MalformedXML",
+     "Message": "The XML you provided was not well-formed or did not validate against our published schema"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "content_md5_valid_bad_and_invalid_digest",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "BadDigest",
+     "Message": "The Content-MD5 you specified did not match what we received."
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidDigest",
+     "Message": "The Content-MD5 you specified was invalid."
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "mpu",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "BadDigest",
+     "Message": "The Content-MD5 you specified did not match what we received."
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg=="
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/mpu",
+     "Bucket": "${b1}",
+     "Key": "mpu",
+     "ETag": "\"62109206880d38a4010a98e11243924a-1\"",
+     "ChecksumCRC64NVME": "M3eFcAZSQlc=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"62109206880d38a4010a98e11243924a-1\"",
+     "ChecksumCRC64NVME": "M3eFcAZSQlc=",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "5d41402abc4b2a76b9719d911017c592",
+      "$text": "hello"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "metadata_case_folding_and_whitespace_trim",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"49f68a5c8493ec2c0bf489821c21fc3b\"",
+     "ChecksumCRC32": "2JMqrA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"49f68a5c8493ec2c0bf489821c21fc3b\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "upper": "ok",
+      "mixedcase": "trimmed val"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"49f68a5c8493ec2c0bf489821c21fc3b\"",
+     "ChecksumCRC32": "2JMqrA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "upper": "ok",
+      "mixedcase": "trimmed val"
+     },
+     "Body": {
+      "$len": 2,
+      "$md5": "49f68a5c8493ec2c0bf489821c21fc3b",
+      "$text": "hi"
+     }
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "m2",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"49f68a5c8493ec2c0bf489821c21fc3b\"",
+     "ChecksumCRC32": "2JMqrA=="
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/m2",
+     "Bucket": "${b1}",
+     "Key": "m2",
+     "ETag": "\"8d355a2cf80658161c294a33878f9085-1\"",
+     "ChecksumCRC64NVME": "o0c0JXzxWEE=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 2,
+     "ETag": "\"8d355a2cf80658161c294a33878f9085-1\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "custom-key": "padded"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "get_and_head_part_number_on_single_part_object",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"a925576942e94b2ef57a066101b48876\"",
+     "ChecksumCRC32": "OYFwOg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"a925576942e94b2ef57a066101b48876\"",
+     "ContentType": "binary/octet-stream",
+     "ContentRange": "bytes 0-9/10",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 10,
+     "ETag": "\"a925576942e94b2ef57a066101b48876\"",
+     "ChecksumCRC32": "OYFwOg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentRange": "bytes 0-9/10",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 10,
+      "$md5": "a925576942e94b2ef57a066101b48876",
+      "$text": "abcdefghij"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 416,
+    "error": {
+     "Code": "InvalidPartNumber",
+     "Message": "The requested partnumber is not satisfiable"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "mpu1",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg=="
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/mpu1",
+     "Bucket": "${b1}",
+     "Key": "mpu1",
+     "ETag": "\"62109206880d38a4010a98e11243924a-1\"",
+     "ChecksumCRC64NVME": "M3eFcAZSQlc=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"62109206880d38a4010a98e11243924a-1\"",
+     "ContentType": "binary/octet-stream",
+     "ContentRange": "bytes 0-4/5",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "PartsCount": 1
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 416,
+    "error": {
+     "Code": "InvalidPartNumber",
+     "Message": "The requested partnumber is not satisfiable"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_objects_v2_max_keys_zero_and_start_after_vs_token",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c4ca4238a0b923820dcc509a6f75849b\"",
+     "ChecksumCRC32": "g9zvtw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+     "ChecksumCRC32": "GtW+DQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+     "ChecksumCRC32": "bdKOmw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 0,
+     "EncodingType": "url",
+     "KeyCount": 0
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": true,
+     "Contents": [
+      {
+       "Key": "b",
+       "LastModified": "<date>",
+       "ETag": "\"c81e728d9d4c2f636f067f89cc14862c\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1,
+     "EncodingType": "url",
+     "KeyCount": 1,
+     "NextContinuationToken": "<CToken#1>",
+     "StartAfter": "a"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "c",
+       "LastModified": "<date>",
+       "ETag": "\"eccbc87e4b5ce2fe28308fd9f2a7baf3\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 1,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1,
+     "EncodingType": "url",
+     "KeyCount": 1,
+     "ContinuationToken": "<CToken#1>"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Marker": "",
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 0,
+     "EncodingType": "url"
+    }
+   }
+  ]
+ },
+ {
+  "name": "upload_part_copy_range_edge_cases_and_errors",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumCRC32": "poTHxg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "dst",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyPartResult": {
+      "ETag": "\"adcaec3805aa912c0d0b14a81bedb6ff\"",
+      "LastModified": "<date>"
+     }
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "Range specified is not valid for source object of size: 10"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "The x-amz-copy-source-range value must be of the form bytes=first-last where first and last are the zero-based offsets of the first and last bytes to copy"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "The x-amz-copy-source-range value must be of the form bytes=first-last where first and last are the zero-based offsets of the first and last bytes to copy"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/dst",
+     "Bucket": "${b1}",
+     "Key": "dst",
+     "ETag": "\"75b93ae50a970055d109d65e9443cf37-1\"",
+     "ChecksumCRC64NVME": "XkDWDLEnh9I=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"75b93ae50a970055d109d65e9443cf37-1\"",
+     "ChecksumCRC64NVME": "XkDWDLEnh9I=",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "adcaec3805aa912c0d0b14a81bedb6ff",
+      "$text": "23456"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_and_object_tagging_validation_traps",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "BadRequest",
+     "Message": "Object tags cannot be greater than 10"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidTag",
+     "Message": "Cannot provide multiple Tags with the same key"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetObjectTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "emptyval",
+       "Value": ""
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidTag",
+     "Message": "Cannot provide multiple Tags with the same key"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchTagSet",
+     "Message": "The TagSet does not exist"
+    }
+   }
+  ]
+ },
+ {
+  "name": "get_object_response_override_query_params",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg==",
+     "ChecksumType": "FULL_OBJECT",
+     "CacheControl": "no-cache",
+     "ContentDisposition": "attachment; filename=\"dl.bin\"",
+     "ContentEncoding": "identity",
+     "ContentLanguage": "en-US",
+     "ContentType": "application/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "5d41402abc4b2a76b9719d911017c592",
+      "$text": "hello"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ContentDisposition": "inline",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentDisposition": "inline",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "5d41402abc4b2a76b9719d911017c592",
+      "$text": "hello"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_nonexistent_and_versionid_edge_cases",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "404",
+     "Message": "Not Found"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "DeleteMarker": true,
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "DeleteMarkers": [
+      {
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Key": "ghost",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": true,
+       "LastModified": "<date>"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "Invalid version id specified"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "DeleteMarkers": [
+      {
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Key": "ghost",
+       "VersionId": "<VersionId#1>",
+       "IsLatest": true,
+       "LastModified": "<date>"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   }
+  ]
+ }
+]

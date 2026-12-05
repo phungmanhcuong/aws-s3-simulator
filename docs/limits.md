@@ -24,6 +24,22 @@ account the recordings were made with, so its answers could not be recorded).
 | Default encryption | Stored and returned; objects are kept as given |
 | Error fields beyond code and message | `ArgumentName` and similar fields are set for some errors; they were not compared |
 
+## Differences the held-out scenarios found
+
+Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
+not fitted.
+
+**0.2.0** (`holdout_c.json`, 40 scenarios; 4 differ):
+
+| Topic | Real S3 | The simulator |
+|---|---|---|
+| `UploadPartCopy` from a source named with its `VersionId` | the part is copied | `NoSuchKey` |
+| `CompleteMultipartUpload` of an upload created with a SHA-256 checksum, without part checksums | `InvalidRequest`: "The complete request must include the checksum for each part" | completed |
+| `ListMultipartUploads` with `EncodingType="url"` | keys and markers URL-encoded | not encoded |
+| `UploadPart` with a wrong `ContentMD5` | `BadDigest` | accepted |
+
+**0.1.0** (`holdout_a.json` and `holdout_b.json`, 80 scenarios). 0.1.0 agreed on 58; after the 0.2.0 fixes 69 agree.
+
 ## What "checked against real S3" covers
 
 The recordings are the scenarios in `tests/fixtures/scenarios`: what is in them is checked; what is not is the

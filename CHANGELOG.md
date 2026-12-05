@@ -3,6 +3,29 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- Bucket configurations, stored and returned as recorded: policy, CORS, lifecycle (with the `Expiration` header of
+  objects a rule will expire), default encryption, public access block, ownership controls.
+- `UploadPartCopy`; `If-Modified-Since` and `If-Unmodified-Since` on reads and copies; response header overrides on
+  `HeadObject`; CRC32C and composite multipart checksums.
+- [docs/related.md](docs/related.md): the closest projects and what their issue trackers showed.
+
+### Changed
+- Conditional deletes (`IfMatch` on `DeleteObject`, `ETag` in `DeleteObjects`), destination conditions on
+  `CopyObject` and `CompleteMultipartUpload` (409 when the object changed after the upload began).
+- Multipart answers carry the checksum algorithm and type and, on versioned buckets, the version id;
+  `ListMultipartUploads` pages count prefixes and uploads together; `Location` encodes slashes.
+- An empty tag set reads as `NoSuchTagSet`; `PutBucketVersioning` with `MFA` answers `NotDeviceOwnerError`.
+
+### Measured
+- New held-out file (40 scenarios, engine frozen first): 36 agree with real S3, 98.1% of calls with the same
+  outcome; moto 5.2 0 of 40 (93.7%), LocalStack 3.8.1 0 of 40 (85.5%). Its misses are in
+  [docs/limits.md](docs/limits.md).
+- The 0.1.0 held-out files: 58 of 80 at 0.1.0, 69 of 80 now (they were used for fixes, so they are no longer held
+  out).
+
 ## [0.1.0] - 2026-12-05
 
 First version.

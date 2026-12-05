@@ -13,16 +13,28 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "data" / "scores.json"
 NAMES = {"sim": "aws-s3-simulator", "moto": "moto 5.2", "localstack": "LocalStack 3.8.1"}
 FILES = {"base.json": "Base set (hand-written; the simulator was built on it)",
-         "gemini_r1a.json": "Round 1a: objects and listing", "gemini_r1b.json": "Round 1b: versioning, multipart, copy, tags",
-         "gemini_r2a.json": "Round 2a: mixed workflows", "gemini_r2b.json": "Round 2b: errors and validation order",
-         "holdout_a.json": "Held-out a: mixed workflows (scored once, engine not changed afterwards)",
-         "holdout_b.json": "Held-out b: Gemini's own choice of final exam (scored once, engine not changed afterwards)"}
-HELD = ("holdout_a.json", "holdout_b.json")
+         "gemini_r1a.json": "Round 1a: objects and listing",
+         "gemini_r1b.json": "Round 1b: versioning, multipart, copy, tags",
+         "gemini_r2a.json": "Round 2a: mixed workflows",
+         "gemini_r2b.json": "Round 2b: errors and validation order",
+         "holdout_a.json": "Held-out file of 0.1.0 (a; its first run is its one held-out score; fixed for 0.2.0)",
+         "holdout_b.json": "Held-out file of 0.1.0 (b; its first run is its one held-out score; fixed for 0.2.0)",
+         "fixes_0_2.json": "0.2.0: what the held-out files of 0.1.0 found (hand-written)",
+         "features_0_2.json": "0.2.0 features: bucket configurations, UploadPartCopy, date conditions, header overrides (hand-written)",
+         "holdout_c.json": "Held-out file of 0.2.0 (scored once with the engine frozen; that run is its held-out score)"}
+HELD = ("holdout_c.json",)
+
+
+def frozen(d: dict, name: str, now: dict) -> dict:
+    """The simulator's numbers on a held-out file are those of its one run with the engine frozen, not later ones."""
+    run = (d.get("first_runs") or {}).get(name) or {}
+    run = (run.get("correction") or run).get("sim")
+    return {**now, **run} if run else now
 
 
 def totals(d: dict, target: str, files=None) -> dict:
-    rows = [(e, e["targets"][target]) for name, e in d["files"].items()
-            if target in e["targets"] and (files is None or name in files)]
+    rows = [(e, frozen(d, name, e["targets"][target]) if target == "sim" and files == HELD else e["targets"][target])
+            for name, e in d["files"].items() if target in e["targets"] and (files is None or name in files)]
     steps = sum(e["steps"] for e, _ in rows)
     out = {"scenarios": sum(e["scenarios"] for e, _ in rows), "agree": sum(t["agree"] for _, t in rows), "steps": steps}
     for k in ("outcome", "keys", "values", "message"):

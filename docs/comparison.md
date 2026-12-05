@@ -20,22 +20,22 @@ changed afterwards.
 
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real S3 | 58 of 80 | 0 of 80 | 0 of 80 |
-| Calls with the same outcome | 97.6% | 94.9% | 88.1% |
-| Calls with the same fields | 95.2% | 26.5% | 34.4% |
-| Calls with the same values | 92.3% | 26.2% | 33.9% |
-| Calls compared | 1024 | 1024 | 1024 |
+| Scenarios that agree with real S3 | 36 of 40 | 0 of 40 | 0 of 40 |
+| Calls with the same outcome | 98.1% | 93.7% | 85.5% |
+| Calls with the same fields | 97.6% | 26.5% | 36.9% |
+| Calls with the same values | 96.9% | 26.0% | 36.4% |
+| Calls compared | 415 | 415 | 415 |
 
 ## All scenarios
 
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real S3 | 208 of 231 | 0 of 231 | 5 of 231 |
-| Calls with the same outcome | 98.9% | 91.9% | 87.0% |
-| Calls with the same fields | 98.0% | 28.0% | 36.6% |
-| Calls with the same values | 96.7% | 27.6% | 36.1% |
-| Calls with the same outcome and error message | 98.2% | 90.8% | 87.0% |
-| Calls compared | 2454 | 2454 | 2454 |
+| Scenarios that agree with real S3 | 264 of 280 | 0 of 271 | 5 of 271 |
+| Calls with the same outcome | 99.5% | 92.2% | 86.8% |
+| Calls with the same fields | 99.1% | 27.8% | 36.6% |
+| Calls with the same values | 98.1% | 27.4% | 36.1% |
+| Calls with the same outcome and error message | 98.9% | 91.1% | 86.8% |
+| Calls compared | 3004 | 2869 | 2869 |
 
 > [!NOTE]
 > moto and LocalStack cover far more of AWS than this project. Most of their differences here are response
@@ -55,6 +55,32 @@ changed afterwards.
 | Same outcome | 100.0% | 96.8% | 91.0% |
 | Same fields | 100.0% | 26.5% | 32.8% |
 | Same values | 100.0% | 26.5% | 32.8% |
+
+### 0.2.0 features: bucket configurations, UploadPartCopy, date conditions, header overrides (hand-written)
+
+4 scenarios, 71 calls (`tests/fixtures/scenarios/features_0_2.json`).
+
+| | aws-s3-simulator |
+|---|---|
+| Scenarios that agree | 3 of 4 |
+| Same outcome | 93.0% |
+| Same fields | 93.0% |
+| Same values | 93.0% |
+
+First run of the simulator on this file, before any fix (code `ae87b48`): 0 of 4 scenarios, outcome 31.0%, values 23.9%.
+
+### 0.2.0: what the held-out files of 0.1.0 found (hand-written)
+
+5 scenarios, 64 calls (`tests/fixtures/scenarios/fixes_0_2.json`).
+
+| | aws-s3-simulator |
+|---|---|
+| Scenarios that agree | 5 of 5 |
+| Same outcome | 100.0% |
+| Same fields | 100.0% |
+| Same values | 100.0% |
+
+First run of the simulator on this file, before any fix (code `f9adb0c`): 0 of 5 scenarios, outcome 78.1%, values 53.1%.
 
 ### Round 1a: objects and listing
 
@@ -88,38 +114,51 @@ First run of the simulator on this file, before any fix (code `aaf7e3a`): 19 of 
 
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree | 39 of 40 | 0 of 40 | 5 of 40 |
-| Same outcome | 99.8% | 81.1% | 79.0% |
-| Same fields | 99.8% | 38.1% | 49.2% |
-| Same values | 99.8% | 38.1% | 48.9% |
+| Scenarios that agree | 40 of 40 | 0 of 40 | 5 of 40 |
+| Same outcome | 100.0% | 81.1% | 79.0% |
+| Same fields | 100.0% | 38.1% | 49.2% |
+| Same values | 100.0% | 38.1% | 48.9% |
 
 First run of the simulator on this file, before any fix (code `dfec435`): 24 of 40 scenarios, outcome 89.8%, values 87.5%.
 
-### Held-out a: mixed workflows (scored once, engine not changed afterwards)
+### Held-out file of 0.1.0 (a; its first run is its one held-out score; fixed for 0.2.0)
 
 40 scenarios, 616 calls (`tests/fixtures/scenarios/holdout_a.json`).
 
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree | 23 of 40 | 0 of 40 | 0 of 40 |
-| Same outcome | 96.9% | 94.2% | 89.1% |
-| Same fields | 93.8% | 27.0% | 34.7% |
-| Same values | 89.9% | 26.5% | 33.9% |
+| Scenarios that agree | 32 of 40 | 0 of 40 | 0 of 40 |
+| Same outcome | 99.8% | 94.2% | 89.1% |
+| Same fields | 98.4% | 27.0% | 34.7% |
+| Same values | 95.8% | 26.5% | 33.9% |
 
 First run of the simulator on this file, before any fix (code `3a182d0`): 23 of 40 scenarios, outcome 96.9%, values 89.9%.
 
-### Held-out b: Gemini's own choice of final exam (scored once, engine not changed afterwards)
+### Held-out file of 0.1.0 (b; its first run is its one held-out score; fixed for 0.2.0)
 
 40 scenarios, 408 calls (`tests/fixtures/scenarios/holdout_b.json`).
 
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree | 35 of 40 | 0 of 40 | 0 of 40 |
-| Same outcome | 98.5% | 96.1% | 86.5% |
-| Same fields | 97.3% | 25.7% | 33.8% |
-| Same values | 95.8% | 25.7% | 33.8% |
+| Scenarios that agree | 37 of 40 | 0 of 40 | 0 of 40 |
+| Same outcome | 99.8% | 96.1% | 86.5% |
+| Same fields | 99.3% | 25.7% | 33.8% |
+| Same values | 97.1% | 25.7% | 33.8% |
 
 First run of the simulator on this file, before any fix (code `3a182d0`): 35 of 40 scenarios, outcome 98.5%, values 95.8%.
+
+### Held-out file of 0.2.0 (scored once with the engine frozen; that run is its held-out score)
+
+40 scenarios, 415 calls (`tests/fixtures/scenarios/holdout_c.json`).
+
+| | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
+|---|---|---|---|
+| Scenarios that agree | 36 of 40 | 0 of 40 | 0 of 40 |
+| Same outcome | 98.1% | 93.7% | 85.5% |
+| Same fields | 97.6% | 26.5% | 36.9% |
+| Same values | 96.9% | 26.0% | 36.4% |
+
+First run of the simulator on this file, before any fix (code `9303fda`): 36 of 40 scenarios, outcome 98.1%, values 96.9%.
 
 ## Reproduce
 
