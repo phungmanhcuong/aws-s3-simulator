@@ -1,0 +1,4154 @@
+[
+ {
+  "name": "range_suffix_and_open_ended",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Suffix ranges clamp to object start when exceeding length, bytes=-0 is 416 InvalidRange, and HeadObject honors Range with 206 and ContentRange; emulators often miscompute negative slices or ignore Range on HeadObject.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=-3"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=-100"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=7-"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=-0"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=0-0"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=2-5"
+    }
+   }
+  ]
+ },
+ {
+  "name": "range_past_end_and_out_of_bounds",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Ranges whose end exceeds size clamp to size-1 with 206, whereas start >= size (including start == size) returns 416 InvalidRange on both GetObject and HeadObject; emulators often fail off-by-one at start == size or reject end >= size.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "abcdefghij"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=7-999"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=0-9999999"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=10-15"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=10-"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=50-60"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=10-15"
+    }
+   }
+  ]
+ },
+ {
+  "name": "range_multiple_ranges_ignored",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 does not support multi-range GET and returns 200 OK with the full object and no ContentRange instead of 206 multipart/byteranges or 416; emulators often parse only the first range or return 416.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=0-1,3-4"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=0-1, 5-6, 8-9"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=0-1,50-60"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=50-60,70-80"
+    }
+   }
+  ]
+ },
+ {
+  "name": "range_malformed_headers",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Syntactically invalid Range headers (wrong unit, reversed start>end, non-numeric, empty) are ignored by S3 and return 200 OK full object; emulators often throw 400, 416, or 500.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "invalid"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "items=0-3"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=5-2"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=a-b"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes=-"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Range": "bytes="
+    }
+   }
+  ]
+ },
+ {
+  "name": "range_on_empty_object",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Every valid byte range on a 0-byte object (bytes=0-0, bytes=0-, bytes=-1, bytes=-0) returns 416 InvalidRange while malformed Range still returns 200 OK; naive emulators slice empty bytes and return 206 with ContentRange bytes 0--1/0.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Body": {
+      "$bytes": ""
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Range": "bytes=0-0"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Range": "bytes=0-"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Range": "bytes=-1"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Range": "bytes=-0"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Range": "invalid"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Range": "bytes=0-0"
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_get_head_etag_quotes_and_wildcard",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 accepts both quoted and unquoted ETags plus '*' in IfMatch/IfNoneMatch on GetObject/HeadObject, and missing keys return 404 even with '*'; emulators often do literal quoted-string comparison or return 412/304 for missing keys.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "5d41402abc4b2a76b9719d911017c592"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "00000000000000000000000000000000"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfNoneMatch": "5d41402abc4b2a76b9719d911017c592"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfNoneMatch": "00000000000000000000000000000000"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "*"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "5d41402abc4b2a76b9719d911017c592"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfNoneMatch": "5d41402abc4b2a76b9719d911017c592"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "*"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing",
+     "IfMatch": "*"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing",
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing",
+     "IfMatch": "*"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing",
+     "IfNoneMatch": "*"
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_get_head_if_match_and_if_none_match_together",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "When both IfMatch and IfNoneMatch are provided, IfMatch takes precedence (returning 412 when both fail), while IfMatch true + IfNoneMatch false returns 304; emulators frequently check IfNoneMatch first or ignore one header.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "${1.ETag}",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "\"00000000000000000000000000000000\"",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "\"00000000000000000000000000000000\"",
+     "IfNoneMatch": "\"11111111111111111111111111111111\""
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "${1.ETag}",
+     "IfNoneMatch": "\"11111111111111111111111111111111\""
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "${1.ETag}",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "IfMatch": "\"00000000000000000000000000000000\"",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_put_if_none_match",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "PutObject IfNoneMatch='*' creates only if absent (412 if exists, succeeds again after delete), while passing an ETag instead of '*' returns 501 NotImplemented; emulators often ignore PutObject conditional headers or allow ETags.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v2"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v3"
+     },
+     "IfNoneMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v4"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_put_if_match_and_both",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "PutObject IfMatch fails on a missing key (404 NoSuchKey) or wrong ETag (412), accepts quoted and unquoted ETags, and tests '*' and combined IfMatch+IfNoneMatch; emulators often skip PutObject IfMatch or return wrong status codes.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v0"
+     },
+     "IfMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "bad"
+     },
+     "IfMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": ""
+     },
+     "IfMatch": "${2.ETag}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "IfMatch": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "both"
+     },
+     "IfMatch": "${2.ETag}",
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "star"
+     },
+     "IfMatch": "*"
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_copy_source_and_dest_conditions",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CopyObject CopySourceIfNoneMatch failure returns 412 (NOT 304 like GetObject), accepts unquoted ETags and '*', handles both source conditions together, and supports destination IfNoneMatch/IfMatch; emulators often return 304 or ignore destination conditionals.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d1",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "CopySourceIfMatch": "5d41402abc4b2a76b9719d911017c592"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d2",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "CopySourceIfMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d3",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "CopySourceIfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d4",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "CopySourceIfNoneMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d5",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "CopySourceIfMatch": "${1.ETag}",
+     "CopySourceIfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d6",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "CopySourceIfMatch": "*"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d7",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "CopySourceIfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d1",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d8",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "metadata_case_empty_whitespace_and_duplicate_case",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 lowercases metadata keys, preserves empty values, trims leading/trailing HTTP whitespace, and merges case-colliding metadata headers with a comma; emulators often preserve key case, drop empty values, or overwrite duplicate-case keys.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "Body": {
+      "$bytes": "a"
+     },
+     "Metadata": {
+      "UpperKey": "Val1",
+      "MIXED_Case": "Val2",
+      "empty": "",
+      "padded": "  trimmed  ",
+      "onlyspaces": "   "
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "Body": {
+      "$bytes": "b"
+     },
+     "Metadata": {
+      "Dup": "first",
+      "dup": "second"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "metadata_rfc2047_and_non_ascii",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 handles RFC-2047 encoded words in metadata values (and boto3/S3 reject or encode raw non-ASCII values); emulators treat RFC-2047 strings as opaque ASCII or accept raw UTF-8 headers without encoding.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "Body": {
+      "$bytes": "a"
+     },
+     "Metadata": {
+      "qenc": "=?UTF-8?Q?caf=C3=A9?=",
+      "benc": "=?UTF-8?B?w6TDtsO8?=",
+      "plain": "ascii-only"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "Body": {
+      "$bytes": "b"
+     },
+     "Metadata": {
+      "raw": "café"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "metadata_many_keys_and_2kb_limit",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 accepts dozens of user metadata keys under 2048 total UTF-8 bytes and rejects >2048 bytes with 400 MetadataTooLarge; emulators rarely enforce the 2 KB user metadata size cap.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "many",
+     "Body": {
+      "$bytes": "a"
+     },
+     "Metadata": {
+      "k01": "1",
+      "k02": "2",
+      "k03": "3",
+      "k04": "4",
+      "k05": "5",
+      "k06": "6",
+      "k07": "7",
+      "k08": "8",
+      "k09": "9",
+      "k10": "10",
+      "k11": "11",
+      "k12": "12",
+      "k13": "13",
+      "k14": "14",
+      "k15": "15",
+      "k16": "16",
+      "k17": "17",
+      "k18": "18",
+      "k19": "19",
+      "k20": "20",
+      "k21": "21",
+      "k22": "22",
+      "k23": "23",
+      "k24": "24",
+      "k25": "25",
+      "k26": "26",
+      "k27": "27",
+      "k28": "28",
+      "k29": "29",
+      "k30": "30"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "many"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "under",
+     "Body": {
+      "$bytes": "b"
+     },
+     "Metadata": {
+      "m0": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m1": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m2": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m3": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m4": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m5": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m6": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m7": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m8": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m9": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "over",
+     "Body": {
+      "$bytes": "c"
+     },
+     "Metadata": {
+      "m00": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m01": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m02": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m03": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m04": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m05": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m06": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m07": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m08": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m09": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m10": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "m11": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "content_headers_default_and_response_overrides",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Omitted ContentType defaults to binary/octet-stream (not application/octet-stream) on PutObject, and GetObject Response* params override returned Content-*/Cache-Control headers without mutating stored headers; emulators often guess MIME types or ignore Response* overrides.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "plain.json",
+     "Body": {
+      "$bytes": "{\"a\":1}"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "plain.json"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "full",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ContentType": "text/plain; charset=utf-8",
+     "ContentDisposition": "attachment; filename=\"a.txt\"",
+     "ContentEncoding": "gzip",
+     "ContentLanguage": "en-US",
+     "CacheControl": "no-cache, max-age=60"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "full"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "full"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "full",
+     "ResponseContentType": "application/json",
+     "ResponseContentDisposition": "inline",
+     "ResponseContentEncoding": "identity",
+     "ResponseContentLanguage": "fr-FR",
+     "ResponseCacheControl": "public, max-age=3600"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "full"
+    }
+   }
+  ]
+ },
+ {
+  "name": "content_md5_valid_wrong_and_malformed",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Valid ContentMD5 succeeds for non-empty and empty bodies, a wrong 16-byte base64 MD5 returns 400 BadDigest, while short or invalid base64 returns 400 InvalidDigest; emulators often skip MD5 checks or conflate BadDigest with InvalidDigest.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ok",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ContentMD5": "XUFAKrxLKna5cZ2REBfFkg=="
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty_ok",
+     "Body": {
+      "$bytes": ""
+     },
+     "ContentMD5": "1B2M2Y8AsgTpgAmY7PhCfg=="
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "wrong",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ContentMD5": "1B2M2Y8AsgTpgAmY7PhCfg=="
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "short",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ContentMD5": "AAAA"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "notb64",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ContentMD5": "not-valid-base64!!!"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "checksum_algorithm_valid_wrong_and_mismatch",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "PutObject validates ChecksumAlgorithm and explicit ChecksumSHA256, returning BadDigest for wrong hashes and InvalidRequest for malformed base64 or mismatched algorithm/value headers; emulators often ignore checksum headers or accept wrong digests.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "sha256_ok",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ChecksumAlgorithm": "SHA256",
+     "ChecksumSHA256": "LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ="
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "sha256_auto",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ChecksumAlgorithm": "SHA256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "crc32_auto",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ChecksumAlgorithm": "CRC32"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "sha256_wrong",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ChecksumAlgorithm": "SHA256",
+     "ChecksumSHA256": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "sha256_badb64",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ChecksumAlgorithm": "SHA256",
+     "ChecksumSHA256": "notbase64!"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "algo_mismatch",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ChecksumAlgorithm": "CRC32",
+     "ChecksumSHA256": "LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ="
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "checksum_mode_on_head_and_get",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "HeadObject and GetObject omit stored checksum fields unless ChecksumMode='ENABLED' is explicitly passed; emulators frequently return checksums unconditionally or omit them even when ENABLED.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ChecksumAlgorithm": "SHA256",
+     "ChecksumSHA256": "LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ="
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ChecksumMode": "ENABLED"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ChecksumMode": "ENABLED"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ChecksumMode": "INVALID"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "plain",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "plain"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "plain",
+     "ChecksumMode": "ENABLED"
+    }
+   }
+  ]
+ },
+ {
+  "name": "keys_slashes_leading_double_and_root",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Keys '/', '//', '/a', 'a', 'a/', 'a//b', and 'a/b' are 7 distinct objects and roll up under Delimiter='/' (and Prefix='/') without path normalization; HTTP routers in emulators commonly strip leading slashes or collapse '//'.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "/",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "//",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "/a",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a//b",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/b",
+     "Body": {
+      "$bytes": "7"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "/"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "//"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "/a"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a//b"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/b"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "/",
+     "Delimiter": "/"
+    }
+   }
+  ]
+ },
+ {
+  "name": "keys_whitespace_and_empty_looking",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Whitespace-only keys (' ', '  ', '\\t', non-breaking space) and padded keys (' a ') are valid distinct keys in S3 and are never trimmed; emulators often strip whitespace or reject whitespace-only keys as empty.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": " ",
+     "Body": {
+      "$bytes": "s1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "  ",
+     "Body": {
+      "$bytes": "s2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "\t",
+     "Body": {
+      "$bytes": "tab"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": " ",
+     "Body": {
+      "$bytes": "nbsp"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": " a ",
+     "Body": {
+      "$bytes": "pad"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "a"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": " "
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "  "
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "\t"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": " a "
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "EncodingType": "url"
+    }
+   }
+  ]
+ },
+ {
+  "name": "keys_dot_and_dotdot_segments",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 treats '.', '..', 'a/./b', and 'a/../b' as opaque keys rather than filesystem paths; emulators built on standard HTTP routers or filesystem backends normalize '/a/../b' to '/b' or reject '..' as path traversal.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": ".",
+     "Body": {
+      "$bytes": "dot"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "..",
+     "Body": {
+      "$bytes": "dotdot"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/./b",
+     "Body": {
+      "$bytes": "cur"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/../b",
+     "Body": {
+      "$bytes": "parent"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/b",
+     "Body": {
+      "$bytes": "ab"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "b"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "."
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": ".."
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/./b"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/../b"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/b"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "keys_length_1024_bytes_ascii_and_utf8",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 enforces a 1024 UTF-8 BYTE (not character) key limit: 1024 ASCII bytes and 341x3+1=1024 UTF-8 bytes succeed, while 1025 ASCII bytes and 342x3=1026 UTF-8 bytes fail with KeyTooLongError; emulators often check character count or skip length checks.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "Body": {
+      "$bytes": "1024a"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefx",
+     "Body": {
+      "$bytes": "1025a"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中a",
+     "Body": {
+      "$bytes": "1024u"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中",
+     "Body": {
+      "$bytes": "1026u"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "keys_unicode_nfc_nfd_and_utf8_byte_order",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "NFC and NFD forms of 'café' are distinct keys and ListObjectsV2 sorts strictly by UTF-8 bytes (putting BMP CJK before 4-byte emoji); emulators using UTF-16 sorting or Unicode normalization misorder or collide keys.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "café",
+     "Body": {
+      "$bytes": "nfc"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "café",
+     "Body": {
+      "$bytes": "nfd"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "🚀/file",
+     "Body": {
+      "$bytes": "emoji"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "日本語/1",
+     "Body": {
+      "$bytes": "jp"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "Z",
+     "Body": {
+      "$bytes": "Z"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "a"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "café"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "café"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "EncodingType": "url"
+    }
+   }
+  ]
+ },
+ {
+  "name": "keys_control_chars_and_encoding_type",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Keys with control chars (\\t, \\n, \\r, \\x01) and XML/URL specials can be stored; ListObjectsV2 with EncodingType='url' safely percent-encodes \\x01 and specials, whereas omitting EncodingType produces XML 1.0 issues on \\x01.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "tab\there",
+     "Body": {
+      "$bytes": "t"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "nl\nhere",
+     "Body": {
+      "$bytes": "n"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "cr\rhere",
+     "Body": {
+      "$bytes": "r"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ctrl\u0001char",
+     "Body": {
+      "$bytes": "c1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "special/a+b%20c&d<e>f\"g'h",
+     "Body": {
+      "$bytes": "sp"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ctrl\u0001char"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "special/a+b%20c&d<e>f\"g'h"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "special/",
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v2_prefix_delimiter_maxkeys_startafter_token",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Combining Prefix, Delimiter, MaxKeys, StartAfter, and ContinuationToken together: ContinuationToken overrides StartAfter when both are sent; emulators often re-apply StartAfter and return empty or wrong pages.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p/a/1",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p/a/2",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p/b",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p/c/1",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p/d",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p/e/1",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p/f",
+     "Body": {
+      "$bytes": "7"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "other/1",
+     "Body": {
+      "$bytes": "8"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "p/",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "StartAfter": "p/a/0"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "p/",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "ContinuationToken": "${9.NextContinuationToken}",
+     "StartAfter": "p/z"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "p/",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "ContinuationToken": "${10.NextContinuationToken}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v2_multichar_delimiter",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Multi-character delimiters ('--' and overlapping 'aa') roll up at the first occurrence strictly after Prefix; emulators often assume single-char '/' delimiters or search from index 0 instead of len(Prefix).",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a--1",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a--2",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a-1",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b--c--d",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "x---y",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "aaa",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "aaaa",
+     "Body": {
+      "$bytes": "7"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ab",
+     "Body": {
+      "$bytes": "8"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "--"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "a",
+     "Delimiter": "--"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "aa"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "aa",
+     "Delimiter": "aa"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v2_prefix_is_also_a_key",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "When a key equals Prefix (e.g. 'dir/' with Prefix='dir/' and Delimiter='/'), it is returned in Contents rather than rolled into CommonPrefixes, while Prefix='dir' puts 'dir' in Contents and 'dir/' in CommonPrefixes; emulators often drop or misclassify the exact-match key.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/a",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/b",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/sub/1",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir2",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "dir",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "dir/",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "dir/a",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "dir",
+     "Delimiter": "dir"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v2_paging_common_prefixes_interleaved",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CommonPrefixes and Contents interleave in lexicographical order and each CommonPrefix counts as 1 toward MaxKeys and KeyCount; naive emulators paginate raw keys before rolling up or count Contents and CommonPrefixes separately.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/2",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/1",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/2",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "e/1",
+     "Body": {
+      "$bytes": "7"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "f/1",
+     "Body": {
+      "$bytes": "8"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "g",
+     "Body": {
+      "$bytes": "9"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxKeys": 2
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "ContinuationToken": "${10.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "ContinuationToken": "${11.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxKeys": 2,
+     "ContinuationToken": "${12.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxKeys": 1
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxKeys": 1,
+     "ContinuationToken": "${14.NextContinuationToken}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v2_max_keys_and_fetch_owner",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "MaxKeys=0 returns IsTruncated=False even when objects exist, MaxKeys>1000 is capped at 1000 in the response, MaxKeys<0 is InvalidArgument, and ListObjectsV2 omits Owner unless FetchOwner=True (unlike ListObjects v1); emulators frequently echo MaxKeys=1500 or always include Owner.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 0
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 1500
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 2147483647
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": -1
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "FetchOwner": false
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "FetchOwner": true
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 0
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 1500
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": -1
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v2_start_after_inside_common_prefix",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "A CommonPrefix ('a/') is filtered out unless it is lexicographically greater than StartAfter/Marker, so StartAfter='a/1' excludes 'a/' even though 'a/2' > 'a/1'; emulators that filter keys before rolling up erroneously return 'a/'.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/2",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/3",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a0",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/1",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/2",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "Body": {
+      "$bytes": "7"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "StartAfter": "a/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "StartAfter": "a/1"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "StartAfter": "a"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "Marker": "a/1"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "Marker": "a/"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v2_continuation_token_reused_different_params",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "S3 ContinuationToken encodes the last key cursor so reusing it with a changed MaxKeys, Prefix, or Delimiter resumes from that key under the new filter (while an invalid token returns 400 InvalidArgument); emulators using server-side session tokens or raw key strings diverge.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/1",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/1",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/1",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "e/1",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "x/1",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "y/1",
+     "Body": {
+      "$bytes": "7"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 2
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 10,
+     "ContinuationToken": "${8.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "d/",
+     "ContinuationToken": "${8.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "a/",
+     "ContinuationToken": "${8.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "ContinuationToken": "${8.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "ContinuationToken": "not-a-valid-token"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v1_marker_nextmarker_and_encoding_type",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "ListObjects v1 omits NextMarker when truncated WITHOUT a Delimiter and only includes NextMarker when Delimiter is set; EncodingType='url' encodes Key, Prefix, Delimiter, StartAfter, Marker, NextMarker, and CommonPrefixes, while invalid EncodingType is InvalidArgument.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a 1",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a+2",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/1",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/2",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d",
+     "Body": {
+      "$bytes": "6"
+     }
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 2
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 2,
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 2,
+     "Delimiter": "/",
+     "Marker": "${8.NextMarker}"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 2,
+     "Delimiter": "/",
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "a ",
+     "Delimiter": "+",
+     "StartAfter": "a ",
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "EncodingType": "invalid"
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_nonexistent_and_recreate_in_region",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "In ap-southeast-1, CreateBucket twice returns 409 BucketAlreadyOwnedByYou (not 200 OK like us-east-1), GetBucketLocation returns 'ap-southeast-1', and uncreated ${b2} returns 404 (empty body on HeadBucket/HeadObject, NoSuchBucket on Get/Put/Delete/List).",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_delete_nonempty_and_incomplete_mpu",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteBucket fails with 409 BucketNotEmpty when an object exists, and tests whether an incomplete multipart upload (invisible to ListObjectsV2) blocks DeleteBucket before aborting and cleaning up.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v"
+     }
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mpu_key"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mpu_key",
+     "PartNumber": 1,
+     "UploadId": "${4.UploadId}",
+     "Body": {
+      "$bytes": "part1"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mpu_key",
+     "UploadId": "${4.UploadId}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_delete_with_only_delete_marker",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "A versioned bucket whose ListObjectsV2 is empty still rejects DeleteBucket with 409 BucketNotEmpty while a noncurrent version or even a lone delete marker remains, succeeding only once the delete marker itself is removed.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${3.VersionId}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "storage_class_standard_omitted_vs_nonstandard",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "HeadObject and GetObject omit StorageClass for STANDARD objects (even when explicitly set on PutObject) while returning it for non-STANDARD classes, whereas ListObjectsV2 always includes StorageClass='STANDARD', and invalid/lowercase classes fail with InvalidStorageClass.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "std_def",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "std_exp",
+     "Body": {
+      "$bytes": "2"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ia",
+     "Body": {
+      "$bytes": "3"
+     },
+     "StorageClass": "STANDARD_IA"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "oz",
+     "Body": {
+      "$bytes": "4"
+     },
+     "StorageClass": "ONEZONE_IA"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "it",
+     "Body": {
+      "$bytes": "5"
+     },
+     "StorageClass": "INTELLIGENT_TIERING"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "gir",
+     "Body": {
+      "$bytes": "6"
+     },
+     "StorageClass": "GLACIER_IR"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "rr",
+     "Body": {
+      "$bytes": "7"
+     },
+     "StorageClass": "REDUCED_REDUNDANCY"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "std_def"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "std_exp"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ia"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "oz"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "it"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "gir"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "rr"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "std_exp"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ia"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "bad1",
+     "Body": {
+      "$bytes": "x"
+     },
+     "StorageClass": "INVALID_CLASS"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "bad2",
+     "Body": {
+      "$bytes": "x"
+     },
+     "StorageClass": "standard_ia"
+    }
+   }
+  ]
+ },
+ {
+  "name": "storage_class_glacier_and_deep_archive_access",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Objects uploaded directly to GLACIER or DEEP_ARCHIVE allow HeadObject, ListObjectsV2, and DeleteObject, but reject GetObject and CopyObject with 403 InvalidObjectState; simple emulators treat archive classes as readable.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "gl",
+     "Body": {
+      "$bytes": "cold"
+     },
+     "StorageClass": "GLACIER",
+     "Metadata": {
+      "tier": "glacier"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "da",
+     "Body": {
+      "$bytes": "frozen"
+     },
+     "StorageClass": "DEEP_ARCHIVE"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "gl"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "da"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "gl"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "da"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "gl_copy",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "gl"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "gl"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "da"
+    }
+   }
+  ]
+ },
+ {
+  "name": "storage_class_copy_in_place_self_rules",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Copying an object to itself without changing StorageClass or setting MetadataDirective='REPLACE' fails with 400 InvalidRequest, while changing StorageClass (e.g. STANDARD->STANDARD_IA or back) succeeds and preserves metadata; emulators often allow all self-copies.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "Metadata": {
+      "m": "1"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "StorageClass": "STANDARD_IA"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "StorageClass": "STANDARD_IA"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "MetadataDirective": "REPLACE",
+     "Metadata": {
+      "m": "2"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "overwrite_resets_metadata_headers_storage_class_and_tags",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Overwriting a key with a minimal PutObject completely replaces the object, wiping prior Metadata, CacheControl, ContentType, StorageClass (back to STANDARD), and object tags; emulators often carry over tags or old attributes.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "first"
+     },
+     "ContentType": "text/plain",
+     "CacheControl": "max-age=60",
+     "Metadata": {
+      "old": "val"
+     },
+     "StorageClass": "STANDARD_IA",
+     "Tagging": "env=prod&team=core"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "second"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_metadata_and_tagging_directives",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "Default MetadataDirective='COPY' ignores Metadata/ContentType passed in CopyObject and preserves source attributes and tags, whereas REPLACE drops unmentioned source headers/metadata/tags; emulators often merge new Metadata under COPY.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "Body": {
+      "$bytes": "payload"
+     },
+     "ContentType": "text/csv",
+     "ContentDisposition": "attachment",
+     "Metadata": {
+      "a": "1",
+      "b": "2"
+     },
+     "Tagging": "t1=v1"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copy_default",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "Metadata": {
+      "ignored": "yes"
+     },
+     "ContentType": "application/json"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copy_default"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copy_default"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copy_replace",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "MetadataDirective": "REPLACE",
+     "Metadata": {
+      "c": "3"
+     },
+     "TaggingDirective": "REPLACE",
+     "Tagging": "t2=v2"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copy_replace"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copy_replace"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "nope",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "missing"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_object_and_delete_objects_edge_cases",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteObject on a missing key succeeds (204), DeleteObjects reports missing and duplicate keys in Deleted (not Errors), Quiet=True omits Deleted completely, and an empty Objects list fails with 400 MalformedXML; emulators often return 404 or deduplicate/populate empty Deleted.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "never_existed"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "a"
+       },
+       {
+        "Key": "missing1"
+       },
+       {
+        "Key": "a"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "b"
+       },
+       {
+        "Key": "missing2"
+       }
+      ],
+      "Quiet": true
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": []
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ }
+]

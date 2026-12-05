@@ -46,6 +46,61 @@ def _no_such_upload():
                                          "upload may have been aborted or completed.")
 
 
+PRECONDITION = "At least one of the pre-conditions you specified did not hold"
+TAG_CHARS = re.compile(r"[\w\s+\-=.:/@]*", re.UNICODE)
+
+
+def _tags_from_header(value) -> list:
+    """The x-amz-tagging header ("a=1&b=2") as a tag list, with real S3's errors."""
+    if not isinstance(value, str):
+        return list(value or [])
+    pairs = urllib.parse.parse_qsl(value, keep_blank_values=True)
+    if len({k for k, _ in pairs}) != len(pairs):
+        raise S3Error(400, "InvalidArgument", "The header 'x-amz-tagging' shall be encoded as UTF-8 then URLEncoded URL "
+                                              "query parameters without tag name duplicates.",
+                      ArgumentName="x-amz-tagging", ArgumentValue=value)
+    return [{"Key": k, "Value": v} for k, v in pairs]
+
+
+def _check_tags(tags: list, bucket: bool = False) -> list:
+    """Tag rules of real S3: 10 per object, unique keys, key 1-128 and value 0-256 characters of a fixed set, no aws:."""
+    if not bucket and len(tags) > 10:
+        raise S3Error(400, "BadRequest", "Object tags cannot be greater than 10")
+    seen = set()
+    for tag in tags:
+        k, v = tag.get("Key", ""), tag.get("Value", "")
+        if k.startswith("aws:"):
+            raise S3Error(400, "InvalidTag", "System tags cannot be added/updated by requester" if bucket
+                          else "Your TagKey cannot be prefixed with aws:", TagKey=k)
+        if bucket and k.lower().startswith("aws:"):
+            raise S3Error(400, "InvalidTag", 'Invalid Tag. Tags cannot start with "aws:"(case insensitive) unless they '
+                                             'are System Tags that start with "aws:"(case sensitive)', TagKey=k)
+        if not 1 <= len(k) <= 128 or not TAG_CHARS.fullmatch(k):
+            raise S3Error(400, "InvalidTag", "The TagKey you have provided is invalid", TagKey=k)
+        if len(v) > 256 or not TAG_CHARS.fullmatch(v):
+            raise S3Error(400, "InvalidTag", "The TagValue you have provided is invalid", TagValue=v)
+        if k in seen:
+            raise S3Error(400, "InvalidTag", "Cannot provide multiple Tags with the same key", TagKey=k)
+        seen.add(k)
+    return [dict(x) for x in tags]
+
+
+def _check_key(key: str):
+    if len(key.encode()) > 1024:
+        raise S3Error(400, "KeyTooLongError", "Your key is too long", MaxSizeAllowed="1024",
+                      Size=str(len(key.encode())))
+    if key == "..":                       # the request path collapses: real S3 answers a bare 400
+        raise S3Error(400, "400", "Bad Request")
+
+
+def _b64(value: str, size: int):
+    try:
+        raw = base64.b64decode(value.encode(), validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    return raw if len(raw) == size else None
+
+
 # ------------------------------------------------------------------------------------------------- checksums
 def _crc64nvme_table() -> list:
     poly, table = 0x9A6C9329AC4BC9B5, []
@@ -118,6 +173,7 @@ class Bucket:
     keys: dict = field(default_factory=dict)          # key -> [Version, ...] oldest first
     uploads: dict = field(default_factory=dict)
     finished_uploads: set = field(default_factory=set)
+    completed: dict = field(default_factory=dict)     # upload id -> the answer of its completion
 
 
 HEADER_PARAMS = ("CacheControl", "ContentDisposition", "ContentEncoding", "ContentLanguage", "WebsiteRedirectLocation",
@@ -160,10 +216,14 @@ class Engine:
         versions = b.keys.get(key)
         return versions[-1] if versions else None
 
-    def _find(self, b: Bucket, key: str, version_id: Optional[str]) -> Version:
+    def _find(self, b: Bucket, key: str, version_id: Optional[str], tagging: bool = False) -> Version:
         """The version a GET/HEAD/copy source addresses, or the S3 error for it."""
+        _check_key(key)
         versions = b.keys.get(key) or []
         if version_id is None:
+            if versions and versions[-1].delete_marker and tagging:
+                raise S3Error(405, "MethodNotAllowed", "The specified method is not allowed against this resource.",
+                              Method="GET", ResourceType="DeleteMarker")
             if not versions or versions[-1].delete_marker:
                 raise _no_such_key()
             return versions[-1]
@@ -194,16 +254,24 @@ class Engine:
         if sc not in STORAGE_CLASSES:
             raise S3Error(400, "InvalidStorageClass", "The storage class you specified is not valid",
                           StorageClassRequested=sc)
+        _check_key(key)
         algorithm = algorithm or request.get("checksum_algorithm") or "CRC32"
-        tags = params.get("Tagging")
-        if isinstance(tags, str):
-            tags = [{"Key": k, "Value": v} for k, v in urllib.parse.parse_qsl(tags, keep_blank_values=True)]
+        tags = _check_tags(_tags_from_header(params.get("Tagging")))
+        raw_meta = params.get("Metadata") or {}
+        metadata = {k.lower(): str(v).strip() for k, v in raw_meta.items()}      # header values lose outer spaces
+        if len(metadata) != len(raw_meta):
+            # two keys that differ only in case become one header twice: the signature no longer matches
+            raise S3Error(403, "SignatureDoesNotMatch", "The request signature we calculated does not match the "
+                          "signature you provided. Check your key and signing method.")
+        if sum(len(k.encode()) + len(str(v).encode()) for k, v in raw_meta.items()) > 2048:
+            raise S3Error(400, "MetadataTooLarge", "Your metadata headers exceed the maximum allowed metadata size",
+                          MaxSizeAllowed="2048")
         return Version(key=key, version_id="null", last_modified=self.clock(), data=data,
                        etag=etag or '"%s"' % hashlib.md5(data).hexdigest(),
                        content_type=params.get("ContentType") or "binary/octet-stream",
-                       metadata={k.lower(): v for k, v in (params.get("Metadata") or {}).items()},
+                       metadata=metadata,
                        headers={k: params[k] for k in HEADER_PARAMS if params.get(k) is not None},
-                       storage_class=sc, tags=list(tags or []), checksum_algorithm=algorithm,
+                       storage_class=sc, tags=tags, checksum_algorithm=algorithm,
                        checksum_value=checksum(algorithm, data))
 
     # -- buckets
@@ -247,7 +315,8 @@ class Engine:
         return 200, ({"Status": b.versioning} if b.versioning else {})
 
     def op_PutBucketTagging(self, p, request):
-        self._bucket(p).tags = list((p.get("Tagging") or {}).get("TagSet") or [])
+        b = self._bucket(p)
+        b.tags = _check_tags(list((p.get("Tagging") or {}).get("TagSet") or []), bucket=True)
         return 204, {}
 
     def op_GetBucketTagging(self, p, request):
@@ -263,29 +332,54 @@ class Engine:
     # -- objects
     def op_PutObject(self, p, request):
         b = self._bucket(p)
+        _check_key(p["Key"])
         cur = self._current(b, p["Key"])
         exists = cur is not None and not cur.delete_marker
+        not_implemented = S3Error(501, "NotImplemented", "A header you provided implies functionality that is not "
+                                                         "implemented", Header="If-None-Match")
+        if p.get("IfNoneMatch") and (p["IfNoneMatch"] != "*" or p.get("IfMatch")):
+            raise not_implemented          # only "If-None-Match: *" alone is a conditional write
+        if p.get("IfMatch") == "*":
+            raise not_implemented
         if p.get("IfNoneMatch") == "*" and exists:
-            raise S3Error(412, "PreconditionFailed", "At least one of the pre-conditions you specified did not hold",
-                          Condition="If-None-Match")
+            raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-None-Match")
         if p.get("IfMatch") and (not exists or cur.etag.strip('"') != p["IfMatch"].strip('"')):
             if not exists:
                 raise _no_such_key()
-            raise S3Error(412, "PreconditionFailed", "At least one of the pre-conditions you specified did not hold",
-                          Condition="If-Match")
-        v = self._store(b, self._make(b, p["Key"], self._body(p), p, request))
+            raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-Match")
+        data = self._body(p)
+        if p.get("ContentMD5") is not None:
+            md5 = _b64(p["ContentMD5"], 16)
+            if md5 is None:
+                raise S3Error(400, "InvalidDigest", "The Content-MD5 you specified was invalid.",
+                              **{"Content-MD5": p["ContentMD5"]})
+            if md5 != hashlib.md5(data).digest():
+                raise S3Error(400, "BadDigest", "The Content-MD5 you specified did not match what we received.")
+        given = [(a, p[f"Checksum{a}"]) for a in ("CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256")
+                 if p.get(f"Checksum{a}") is not None]
+        if given:
+            alg, value = given[0]
+            if p.get("ChecksumAlgorithm") and p["ChecksumAlgorithm"] != alg:
+                raise S3Error(400, "InvalidRequest", "Value for x-amz-sdk-checksum-algorithm header is invalid.")
+            size = {"CRC32": 4, "CRC32C": 4, "CRC64NVME": 8, "SHA1": 20, "SHA256": 32}[alg]
+            if _b64(value, size) is None:
+                raise S3Error(400, "InvalidRequest", f"Value for x-amz-checksum-{alg.lower()} header is invalid.")
+            if value != checksum(alg, data):
+                raise S3Error(400, "BadDigest", f"The {alg} you specified did not match the calculated checksum.")
+            request = {**request, "checksum_algorithm": alg}
+        v = self._store(b, self._make(b, p["Key"], data, p, request))
         out = {"ETag": v.etag, f"Checksum{v.checksum_algorithm}": v.checksum_value, "ChecksumType": "FULL_OBJECT",
                "ServerSideEncryption": "AES256"}
         if v.version_id != "null":
             out["VersionId"] = v.version_id
         return 200, out
 
-    def _object_fields(self, v: Version, request: dict, full: bool, head: bool) -> dict:
+    def _object_fields(self, v: Version, request: dict, full: bool, head: bool, versioned: bool = False) -> dict:
         out = {"AcceptRanges": "bytes", "LastModified": v.last_modified, "ContentLength": len(v.data), "ETag": v.etag}
         if request.get("checksum_mode") == "ENABLED" and full:
             out[f"Checksum{v.checksum_algorithm}"] = v.checksum_value
             out["ChecksumType"] = "FULL_OBJECT"
-        if v.version_id != "null":
+        if v.version_id != "null" or versioned:
             out["VersionId"] = v.version_id
         out.update(v.headers)
         out["ContentType"] = v.content_type
@@ -309,11 +403,16 @@ class Engine:
                 raise S3Error(e.status, str(e.status), names.get(e.status, "Error")) from None
             raise
         etag = v.etag.strip('"')
-        if p.get("IfMatch") and p["IfMatch"].strip('"') != etag:
+        if p.get("ChecksumMode") not in (None, "ENABLED"):
+            raise S3Error(400, "400", "Bad Request") if head else S3Error(
+                400, "InvalidArgument", "x-amz-checksum-mode header is invalid.")
+        if v.storage_class in ("GLACIER", "DEEP_ARCHIVE") and not head:
+            raise S3Error(403, "InvalidObjectState", "The operation is not valid for the object's storage class",
+                          StorageClass=v.storage_class)
+        if p.get("IfMatch") and p["IfMatch"] != "*" and p["IfMatch"].strip('"') != etag:
             if head:
                 raise S3Error(412, "412", "Precondition Failed")
-            raise S3Error(412, "PreconditionFailed", "At least one of the pre-conditions you specified did not hold",
-                          Condition="If-Match")
+            raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-Match")
         if p.get("IfNoneMatch") and p["IfNoneMatch"].strip('"') in (etag, "*"):
             raise S3Error(304, "304", "Not Modified")
         if p.get("PartNumber"):
@@ -323,20 +422,32 @@ class Engine:
         m = re.fullmatch(r"bytes=(\d*)-(\d*)", rng or "")
         if rng and m and (m.group(1) or m.group(2)):
             size = len(v.data)
+            ignore = False                # a range real S3 does not act on: the whole object, status 200
             if m.group(1):
-                start, end = int(m.group(1)), min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+                start = int(m.group(1))
+                end = min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+                if m.group(2) and int(m.group(2)) < start:
+                    ignore = True
             else:
                 start, end = max(size - int(m.group(2)), 0), size - 1
                 if int(m.group(2)) == 0:
-                    start = size
-            if start >= size or start > end:
-                if head:
-                    raise S3Error(416, "416", "Requested Range Not Satisfiable")
-                raise S3Error(416, "InvalidRange", "The requested range is not satisfiable", RangeRequested=rng,
-                              ActualObjectSize=str(size))
-            data, status = v.data[start:end + 1], 206
-            extra["ContentRange"] = f"bytes {start}-{end}/{size}"
-        out = self._object_fields(v, request, full=status == 200, head=head)
+                    start = size          # "bytes=-0" can never be satisfied
+                elif size == 0:
+                    ignore = True
+            if not ignore:
+                if start >= size:
+                    if head:
+                        raise S3Error(416, "416", "Requested Range Not Satisfiable")
+                    raise S3Error(416, "InvalidRange", "The requested range is not satisfiable", RangeRequested=rng,
+                                  ActualObjectSize=str(size))
+                data, status = v.data[start:end + 1], 206
+                extra["ContentRange"] = f"bytes {start}-{end}/{size}"
+        out = self._object_fields(v, request, full=len(data) == len(v.data), head=head,
+                                  versioned=b.versioning is not None)
+        for name in ("CacheControl", "ContentDisposition", "ContentEncoding", "ContentLanguage", "ContentType",
+                     "Expires"):
+            if p.get("Response" + name) is not None and not head:
+                out[name] = p["Response" + name]
         out["ContentLength"] = len(data)
         out.update(extra)
         if not head:
@@ -350,8 +461,12 @@ class Engine:
         return self._read(p, request, head=True)
 
     def _delete(self, b: Bucket, key: str, version_id: Optional[str]) -> dict:
+        _check_key(key)
         versions = b.keys.get(key) or []
         if version_id is not None:
+            if version_id != "null" and not re.fullmatch(r"[A-Za-z0-9._]{32}", version_id):
+                raise S3Error(400, "InvalidArgument", "Invalid version id specified", ArgumentName="versionId",
+                              ArgumentValue=version_id)
             for v in versions:
                 if v.version_id == version_id:
                     versions.remove(v)
@@ -373,9 +488,20 @@ class Engine:
     def op_DeleteObjects(self, p, request):
         b = self._bucket(p)
         spec = p.get("Delete") or {}
-        deleted = []
-        for o in spec.get("Objects") or []:
-            r = self._delete(b, o["Key"], o.get("VersionId"))
+        if not spec.get("Objects"):
+            raise S3Error(400, "MalformedXML", "The XML you provided was not well-formed or did not validate against "
+                                               "our published schema")
+        deleted, errors, done = [], [], set()
+        for o in spec["Objects"]:
+            if (o["Key"], o.get("VersionId")) in done:      # the same key twice is deleted and reported once
+                continue
+            done.add((o["Key"], o.get("VersionId")))
+            try:
+                r = self._delete(b, o["Key"], o.get("VersionId"))
+            except S3Error:
+                errors.append({"Key": o["Key"], "VersionId": o["VersionId"], "Code": "NoSuchVersion",
+                               "Message": "The specified version does not exist."})
+                continue
             entry = {"Key": o["Key"]}
             if o.get("VersionId"):
                 entry["VersionId"] = o["VersionId"]
@@ -384,7 +510,10 @@ class Engine:
             elif r.get("DeleteMarker"):
                 entry.update(DeleteMarker=True, DeleteMarkerVersionId=r["VersionId"])
             deleted.append(entry)
-        return 200, ({} if spec.get("Quiet") else {"Deleted": deleted})
+        out = {} if spec.get("Quiet") or not deleted else {"Deleted": deleted}
+        if errors:
+            out["Errors"] = errors
+        return 200, out
 
     def op_CopyObject(self, p, request):
         dst = self._bucket(p)
@@ -398,10 +527,25 @@ class Engine:
         sbucket = self.buckets.get(src["Bucket"])
         if sbucket is None:
             raise _no_such_bucket()
-        s = self._find(sbucket, src["Key"], src.get("VersionId"))
+        try:
+            s = self._find(sbucket, src["Key"], src.get("VersionId"))
+        except S3Error as e:
+            if e.code == "MethodNotAllowed":
+                raise S3Error(400, "InvalidRequest", "The source of a copy request may not specifically refer to a "
+                                                     "delete marker by version id.") from None
+            raise
+        if s.storage_class in ("GLACIER", "DEEP_ARCHIVE"):
+            raise S3Error(403, "InvalidObjectState", "Operation is not valid for the source object's storage class",
+                          StorageClass=s.storage_class)
+        setag = s.etag.strip('"')
+        if (p.get("CopySourceIfMatch") and p["CopySourceIfMatch"].strip('"') not in (setag, "*")) or \
+                (p.get("CopySourceIfNoneMatch") and p["CopySourceIfNoneMatch"].strip('"') in (setag, "*")):
+            raise S3Error(412, "PreconditionFailed", PRECONDITION)
+        cur = self._current(dst, p["Key"])
+        if p.get("IfNoneMatch") == "*" and cur is not None and not cur.delete_marker:
+            raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-None-Match")
         replace = p.get("MetadataDirective") == "REPLACE"
-        changed = replace or p.get("StorageClass") or p.get("WebsiteRedirectLocation") or p.get("ServerSideEncryption") \
-            or p.get("TaggingDirective") == "REPLACE"
+        changed = replace or p.get("StorageClass") or p.get("WebsiteRedirectLocation") or p.get("ServerSideEncryption")
         if sbucket is dst and src["Key"] == p["Key"] and not src.get("VersionId") and not changed:
             raise S3Error(400, "InvalidRequest", "This copy request is illegal because it is trying to copy an object to "
                           "itself without changing the object's metadata, storage class, website redirect location or "
@@ -423,19 +567,19 @@ class Engine:
     # -- tagging
     def op_PutObjectTagging(self, p, request):
         b = self._bucket(p)
-        v = self._find(b, p["Key"], p.get("VersionId"))
-        v.tags = list((p.get("Tagging") or {}).get("TagSet") or [])
+        v = self._find(b, p["Key"], p.get("VersionId"), tagging=True)
+        v.tags = _check_tags(list((p.get("Tagging") or {}).get("TagSet") or []))
         return 200, ({"VersionId": v.version_id} if v.version_id != "null" else {})
 
     def op_GetObjectTagging(self, p, request):
-        v = self._find(self._bucket(p), p["Key"], p.get("VersionId"))
+        v = self._find(self._bucket(p), p["Key"], p.get("VersionId"), tagging=True)
         out = {"TagSet": [dict(t) for t in v.tags]}
         if v.version_id != "null":
             out["VersionId"] = v.version_id
         return 200, out
 
     def op_DeleteObjectTagging(self, p, request):
-        v = self._find(self._bucket(p), p["Key"], p.get("VersionId"))
+        v = self._find(self._bucket(p), p["Key"], p.get("VersionId"), tagging=True)
         v.tags = []
         return 204, ({"VersionId": v.version_id} if v.version_id != "null" else {})
 
@@ -489,6 +633,9 @@ class Engine:
     def op_ListObjectsV2(self, p, request):
         b = self._bucket(p)
         limit = self._max_keys(p)
+        if p.get("EncodingType") not in (None, "url"):
+            raise S3Error(400, "InvalidArgument", "Invalid Encoding Method specified in Request",
+                          ArgumentName="encoding-type", ArgumentValue=p["EncodingType"])
         enc = (lambda s: urllib.parse.quote_plus(s, safe="/")) if p.get("EncodingType") == "url" else (lambda s: s)
         prefix, delimiter = p.get("Prefix") or "", p.get("Delimiter") or ""
         after = p.get("StartAfter") or ""
@@ -498,7 +645,7 @@ class Engine:
                 raw = base64.b64decode(token.encode(), validate=True)
                 if not raw.startswith(b"s3sim:"):
                     raise ValueError
-                after = raw[6:].decode()
+                after = raw[6:].decode().partition(":")[2]
             except (binascii.Error, ValueError, UnicodeDecodeError):
                 raise S3Error(400, "InvalidArgument", "The continuation token provided is incorrect",
                               ArgumentName="continuation-token") from None
@@ -523,8 +670,10 @@ class Engine:
         if token is not None:
             out["ContinuationToken"] = token
         if truncated:
-            out["NextContinuationToken"] = base64.b64encode(b"s3sim:" + last.encode()).decode()
-        if p.get("StartAfter"):
+            # a new token for every page, as real S3 gives
+            out["NextContinuationToken"] = base64.b64encode(
+                b"s3sim:" + secrets.token_hex(4).encode() + b":" + last.encode()).decode()
+        if p.get("StartAfter") and token is None:
             out["StartAfter"] = enc(p["StartAfter"])
         return 200, out
 
@@ -556,20 +705,46 @@ class Engine:
     def op_ListObjectVersions(self, p, request):
         b = self._bucket(p)
         limit = self._max_keys(p)
-        if p.get("Delimiter") or p.get("KeyMarker") or p.get("VersionIdMarker"):
-            raise NotSimulated("ListObjectVersions with Delimiter or markers")
+        if p.get("VersionIdMarker") and not p.get("KeyMarker"):
+            raise S3Error(400, "InvalidArgument", "A version-id marker cannot be specified without a key marker.",
+                          ArgumentName="version-id-marker", ArgumentValue=p["VersionIdMarker"])
         enc = (lambda s: urllib.parse.quote_plus(s, safe="/")) if p.get("EncodingType") == "url" else (lambda s: s)
-        prefix = p.get("Prefix") or ""
-        rows = []
+        prefix, delimiter = p.get("Prefix") or "", p.get("Delimiter") or ""
+        key_marker, vid_marker = p.get("KeyMarker") or "", p.get("VersionIdMarker") or ""
+        rows, groups, seen = [], [], set()
+        truncated, last = False, None
         for key in sorted(b.keys, key=lambda k: k.encode()):
-            if key.startswith(prefix):
-                versions = b.keys[key]
-                rows += [(v, v is versions[-1]) for v in reversed(versions)]
-        truncated = len(rows) > limit
-        rows = rows[:limit]
-        out = {"IsTruncated": truncated, "KeyMarker": "", "VersionIdMarker": ""}
-        if truncated and rows:
-            out["NextKeyMarker"], out["NextVersionIdMarker"] = enc(rows[-1][0].key), rows[-1][0].version_id
+            if not key.startswith(prefix) or (key_marker and key.encode() < key_marker.encode()):
+                continue
+            versions = list(reversed(b.keys[key]))
+            if key == key_marker:
+                if vid_marker:            # go on after that version of the key
+                    ids = [v.version_id for v in versions]
+                    versions = versions[ids.index(vid_marker) + 1:] if vid_marker in ids else []
+                else:
+                    continue
+            if delimiter:
+                cut = key.find(delimiter, len(prefix))
+                if cut >= 0:
+                    group = key[:cut + len(delimiter)]
+                    if group not in seen:
+                        if len(rows) + len(groups) >= limit:
+                            truncated = True
+                            break
+                        seen.add(group)
+                        groups.append(group)
+                    continue
+            for v in versions:
+                if len(rows) + len(groups) >= limit:
+                    truncated = True
+                    break
+                rows.append((v, v is b.keys[key][-1]))
+                last = v
+            if truncated:
+                break
+        out = {"IsTruncated": truncated, "KeyMarker": enc(key_marker), "VersionIdMarker": vid_marker}
+        if truncated and last is not None:
+            out["NextKeyMarker"], out["NextVersionIdMarker"] = enc(last.key), last.version_id
         versions = [{"ETag": v.etag, "ChecksumAlgorithm": [v.checksum_algorithm], "ChecksumType": "FULL_OBJECT",
                      "Size": len(v.data), "StorageClass": v.storage_class, "Key": enc(v.key),
                      "VersionId": v.version_id, "IsLatest": latest, "LastModified": v.last_modified,
@@ -580,7 +755,12 @@ class Engine:
             out["Versions"] = versions
         if markers:
             out["DeleteMarkers"] = markers
-        out["Name"], out["Prefix"], out["MaxKeys"] = b.name, enc(prefix), p.get("MaxKeys", 1000)
+        out["Name"], out["Prefix"] = b.name, enc(prefix)
+        if delimiter:
+            out["Delimiter"] = enc(delimiter)
+        out["MaxKeys"] = p.get("MaxKeys", 1000)
+        if groups:
+            out["CommonPrefixes"] = [{"Prefix": enc(g)} for g in groups]
         if p.get("EncodingType"):
             out["EncodingType"] = p["EncodingType"]
         return 200, out
@@ -597,7 +777,10 @@ class Engine:
         self._make(b, p["Key"], b"", p, request)          # validates the storage class
         up = Upload(secrets.token_urlsafe(96)[:128], p["Key"], self.clock(), dict(p))
         b.uploads[up.upload_id] = up
-        return 200, {"ServerSideEncryption": "AES256", "Bucket": b.name, "Key": up.key, "UploadId": up.upload_id}
+        out = {"ServerSideEncryption": "AES256", "Bucket": b.name, "Key": up.key, "UploadId": up.upload_id}
+        if b.versioning == "Enabled":     # real S3 names the version the upload will become, from the start
+            up.attrs["_version_id"] = out["VersionId"] = self._new_id()
+        return 200, out
 
     def op_UploadPart(self, p, request):
         b = self._bucket(p)
@@ -610,15 +793,20 @@ class Engine:
         etag = '"%s"' % hashlib.md5(data).hexdigest()
         up.parts[n] = (etag, data, self.clock())
         algorithm = request.get("checksum_algorithm") or "CRC32"
-        return 200, {"ServerSideEncryption": "AES256", "ETag": etag, f"Checksum{algorithm}": checksum(algorithm, data)}
+        out = {"ServerSideEncryption": "AES256", "ETag": etag, f"Checksum{algorithm}": checksum(algorithm, data)}
+        if up.attrs.get("_version_id"):
+            out["VersionId"] = up.attrs["_version_id"]
+        return 200, out
 
     def op_ListParts(self, p, request):
         b = self._bucket(p)
         up = self._upload(b, p)
-        numbers = sorted(up.parts)
-        out = {"Bucket": b.name, "Key": up.key, "UploadId": up.upload_id, "PartNumberMarker": 0,
-               "NextPartNumberMarker": numbers[-1] if numbers else 0, "MaxParts": p.get("MaxParts", 1000),
-               "IsTruncated": False}
+        marker, limit = p.get("PartNumberMarker", 0), p.get("MaxParts", 1000)
+        numbers = [n for n in sorted(up.parts) if n > marker]
+        truncated = len(numbers) > limit
+        numbers = numbers[:limit]
+        out = {"Bucket": b.name, "Key": up.key, "UploadId": up.upload_id, "PartNumberMarker": marker,
+               "NextPartNumberMarker": numbers[-1] if numbers else 0, "MaxParts": limit, "IsTruncated": truncated}
         if numbers:
             out["Parts"] = [{"PartNumber": n, "LastModified": up.parts[n][2], "ETag": up.parts[n][0],
                              "Size": len(up.parts[n][1])} for n in numbers]
@@ -628,6 +816,8 @@ class Engine:
 
     def op_CompleteMultipartUpload(self, p, request):
         b = self._bucket(p)
+        if p["UploadId"] in b.completed and b.completed[p["UploadId"]]["Key"] == p["Key"]:
+            return 200, dict(b.completed[p["UploadId"]])       # completing again answers again, without checksums
         up = self._upload(b, p)
         listed = (p.get("MultipartUpload") or {}).get("Parts") or []
         if not listed:
@@ -649,13 +839,16 @@ class Engine:
         digests = b"".join(bytes.fromhex(up.parts[n][0].strip('"')) for n in numbers)
         etag = '"%s-%d"' % (hashlib.md5(digests).hexdigest(), len(numbers))
         v = self._store(b, self._make(b, up.key, data, up.attrs, request, etag=etag, algorithm="CRC64NVME"))
+        if up.attrs.get("_version_id") and v.version_id != "null":
+            v.version_id = up.attrs["_version_id"]
         del b.uploads[up.upload_id]
         b.finished_uploads.add(up.upload_id)
         out = {"ServerSideEncryption": "AES256", "Location": f"https://{b.name}.s3.{b.region}.amazonaws.com/"
-               + urllib.parse.quote(up.key), "Bucket": b.name, "Key": up.key, "ETag": etag,
-               "ChecksumCRC64NVME": v.checksum_value, "ChecksumType": "FULL_OBJECT"}
+               + urllib.parse.quote(up.key), "Bucket": b.name, "Key": up.key, "ETag": etag}
         if v.version_id != "null":
             out["VersionId"] = v.version_id
+        b.completed[up.upload_id] = dict(out)
+        out.update(ChecksumCRC64NVME=v.checksum_value, ChecksumType="FULL_OBJECT")
         return 200, out
 
     def op_AbortMultipartUpload(self, p, request):
@@ -669,12 +862,38 @@ class Engine:
 
     def op_ListMultipartUploads(self, p, request):
         b = self._bucket(p)
-        ups = sorted(b.uploads.values(), key=lambda u: (u.key.encode(), u.initiated))
-        out = {"Bucket": b.name, "KeyMarker": "", "UploadIdMarker": "",
-               "NextKeyMarker": ups[-1].key if ups else "", "NextUploadIdMarker": ups[-1].upload_id if ups else "",
-               "MaxUploads": p.get("MaxUploads", 1000), "IsTruncated": False}
-        if ups:
+        prefix, delimiter, limit = p.get("Prefix") or "", p.get("Delimiter") or "", p.get("MaxUploads", 1000)
+        key_marker, id_marker = p.get("KeyMarker") or "", p.get("UploadIdMarker") or ""
+        ups = sorted((u for u in b.uploads.values() if u.key.startswith(prefix)),
+                     key=lambda u: (u.key.encode(), u.initiated, u.upload_id))
+        if key_marker:
+            if id_marker and any(u.upload_id == id_marker for u in ups):
+                at = next(n for n, u in enumerate(ups) if u.upload_id == id_marker)
+                ups = ups[at + 1:]
+            else:
+                ups = [u for u in ups if u.key.encode() > key_marker.encode()]
+        groups, plain = [], []
+        for u in ups:
+            cut = u.key.find(delimiter, len(prefix)) if delimiter else -1
+            if cut >= 0:
+                g = u.key[:cut + len(delimiter)]
+                if g not in groups:
+                    groups.append(g)
+            else:
+                plain.append(u)
+        truncated = len(plain) > limit
+        plain = plain[:limit]
+        out = {"Bucket": b.name, "KeyMarker": key_marker, "UploadIdMarker": id_marker,
+               "NextKeyMarker": plain[-1].key if plain else ""}
+        if p.get("Prefix"):
+            out["Prefix"] = prefix
+        if delimiter:
+            out["Delimiter"] = delimiter
+        out.update(NextUploadIdMarker=plain[-1].upload_id if plain else "", MaxUploads=limit, IsTruncated=truncated)
+        if plain:
             out["Uploads"] = [{"UploadId": u.upload_id, "Key": u.key, "Initiated": u.initiated,
                                "StorageClass": u.attrs.get("StorageClass") or "STANDARD", "Owner": {"ID": OWNER},
-                               "Initiator": {"ID": OWNER}} for u in ups]
+                               "Initiator": {"ID": OWNER}} for u in plain]
+        if groups:
+            out["CommonPrefixes"] = [{"Prefix": g} for g in groups]
         return 200, out

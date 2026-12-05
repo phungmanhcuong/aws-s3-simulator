@@ -28,7 +28,10 @@ ALLOWED = {
            "PutBucketVersioning", "GetBucketVersioning", "ListObjectVersions", "PutObjectTagging", "GetObjectTagging",
            "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging"},
 }
-NAME_PARAMS = {"s3": ("Bucket",)}
+ALLOWED["dynamodb"] = {"CreateTable", "DeleteTable", "DescribeTable", "ListTables", "PutItem", "GetItem", "DeleteItem",
+                       "UpdateItem", "Query", "Scan", "BatchWriteItem", "BatchGetItem", "TransactWriteItems",
+                       "TransactGetItems", "UpdateTimeToLive", "DescribeTimeToLive"}
+NAME_PARAMS = {"s3": ("Bucket",), "dynamodb": ("TableName",)}
 
 
 class NotAllowed(Exception):
@@ -61,10 +64,24 @@ def _resolve(value, names: dict, results: list):
             return (value["$repeat"]["text"] * value["$repeat"]["times"]).encode()
         if set(value) == {"$b64"}:
             return base64.b64decode(value["$b64"])
-        return {k: _resolve(v, names, results) for k, v in value.items()}
+        return {_resolve(k, names, results): _resolve(v, names, results) for k, v in value.items()}
     if isinstance(value, list):
         return [_resolve(v, names, results) for v in value]
     return value
+
+
+def _check_tables(params, allowed: set):
+    """Every table a DynamoDB call names (also inside batch and transact requests) must belong to the scenario."""
+    found = set()
+    for key in ("RequestItems",):
+        found |= set((params.get(key) or {}).keys())
+    for item in params.get("TransactItems") or []:
+        for action in item.values():
+            if isinstance(action, dict) and "TableName" in action:
+                found.add(action["TableName"])
+    bad = [t for t in found if t not in allowed and not str(t).startswith(PREFIX)]
+    if bad:
+        raise NotAllowed(f"table {bad[0]!r} is not a resource of this scenario")
 
 
 def _plain(value):
@@ -108,18 +125,30 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
         op = step["op"]
         if op not in ALLOWED[service]:
             raise NotAllowed(f"{service}.{op} is not on the allow-list")
-        params = _resolve(step.get("params", {}), names, results)
+        try:
+            params = _resolve(step.get("params", {}), names, results)
+        except (KeyError, IndexError, ValueError, TypeError) as e:
+            # a reference to a field an earlier step did not return: the same on every target
+            results.append({})
+            steps.append({"op": op, "ok": False, "status": None,
+                          "error": {"Code": "<unresolved-reference>", "Message": str(e)[:80]}})
+            continue
         for key in NAME_PARAMS[service]:
             if key in params and params[key] not in names.values() and not str(params[key]).startswith(PREFIX):
                 raise NotAllowed(f"{op}: {key}={params[key]!r} is not a resource of this scenario")
         if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params:
             params["CreateBucketConfiguration"] = {"LocationConstraint": REGION}
+        if service == "dynamodb":
+            _check_tables(params, set(names.values()))
         try:
             resp = getattr(client, xform_name(op))(**params)
             meta = resp.pop("ResponseMetadata", {})
             plain = _plain(resp)
             results.append(plain)
             steps.append({"op": op, "ok": True, "status": meta.get("HTTPStatusCode"), "response": plain})
+            if real and service == "dynamodb" and op in ("CreateTable", "DeleteTable"):
+                client.get_waiter("table_exists" if op == "CreateTable" else "table_not_exists").wait(
+                    TableName=params["TableName"], WaiterConfig={"Delay": 2, "MaxAttempts": 60})
         except botocore.exceptions.ClientError as e:
             err = e.response.get("Error", {})
             results.append({})
@@ -139,7 +168,7 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
 
 
 # ------------------------------------------------------------------------------------------------- masking
-SYMBOLS = ("VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
+SYMBOLS = ("TableId", "VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
            "NextUploadIdMarker", "UploadIdMarker", "VersionIdMarker", "SourceVersionId", "CopySourceVersionId",
            "DeleteMarkerVersionId")
 OWNER = ("ID", "DisplayName")
@@ -201,10 +230,52 @@ def _keys(v, prefix="") -> set:
     return set()
 
 
+UNORDERED = ("TagSet", "Deleted", "Errors")      # lists whose order real S3 does not keep
+
+
+def canon(record: dict) -> dict:
+    """Lists real services return in no fixed order are sorted, and the opaque-id numbers (<VersionId#3>) are counted
+    again in the order they then appear, so two recordings can be compared whatever order each service used."""
+    sym = re.compile(r"<([A-Za-z]+)#\d+>")
+    text = lambda v: sym.sub(lambda m: f"<{m.group(1)}>", json.dumps(v, sort_keys=True, ensure_ascii=False))
+
+    def order(v, key=None):
+        if isinstance(v, dict):
+            return {k: order(x, k) for k, x in v.items()}
+        if isinstance(v, list):
+            v = [order(x, key) for x in v]
+            return sorted(v, key=text) if key in UNORDERED else v
+        return v
+
+    seen: dict = {}
+
+    def renumber(m):
+        kind = seen.setdefault(m.group(1), {})          # each kind of id is counted on its own
+        return f"<{m.group(1)}#{kind.setdefault(m.group(0), len(kind) + 1)}>"
+
+    def number(v):
+        if isinstance(v, dict):
+            return {k: number(v[k]) for k in sorted(v)}
+        if isinstance(v, list):
+            return [number(x) for x in v]
+        if isinstance(v, str):
+            return sym.sub(renumber, v)
+        return v
+
+    steps = []
+    for s in record["steps"]:
+        s = dict(s)
+        if "response" in s:
+            s["response"] = number(order(s["response"]))
+        steps.append(s)
+    return {**record, "steps": steps}
+
+
 def compare(real: dict, other: dict) -> dict:
     """Per step: outcome (ok, or the same error code and HTTP status), keys (same response keys), values (equal after
     masking), message (same error message). A scenario agrees when every step agrees on outcome, keys and values."""
     rows = []
+    real, other = canon(real), canon(other)
     for a, b in zip(real["steps"], other["steps"]):
         if "wait" in a:
             continue

@@ -1,0 +1,4100 @@
+[
+ {
+  "name": "versioning_never_enabled_null_version",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Unversioned bucket omits Status in GetBucketVersioning, serves objects under literal VersionId 'null' in GetObject/ListObjectVersions, and permanently deletes without creating a delete marker.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketVersioning",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_enable_after_null_then_overwrite",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Enabling versioning after a PutObject preserves the pre-existing object under VersionId 'null' as non-current when overwritten, and deleting VersionId 'null' removes only that older version.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "before"
+     }
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "after"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_suspended_null_overwrite_and_delete",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "In Suspended mode, PutObject overwrites any existing 'null' version without disturbing real version IDs, and simple DeleteObject removes the 'null' version while inserting a 'null' delete marker on top of older versions.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Suspended"
+     }
+    }
+   },
+   {
+    "op": "GetBucketVersioning",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "null1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "null2"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_delete_marker_stack_and_restore",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Repeated DeleteObject calls stack distinct delete markers (even on never-existent keys), and deleting the topmost marker exposes the second delete marker rather than immediately restoring the object.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "never_existed"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${3.VersionId}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_ops_on_delete_marker_with_and_without_version_id",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Without VersionId, Get/Head/GetObjectTagging/CopyObject on a current delete marker return 404; with the delete marker's VersionId, Get/Head/GetObjectTagging return 405 MethodNotAllowed and CopyObject returns 400 InvalidRequest.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     },
+     "Tagging": "a=1"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst1",
+     "CopySource": "${b1}/k"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${3.VersionId}"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${3.VersionId}"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${3.VersionId}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst2",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k",
+      "VersionId": "${3.VersionId}"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_delete_specific_versions_and_islatest",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Deleting a non-current version keeps IsLatest unchanged, deleting the current version by VersionId promotes the previous version to IsLatest=true without adding a delete marker, and deleting the last version removes the key.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v3"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${3.VersionId}"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_delete_nonexistent_and_malformed_version_id",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Malformed VersionId fails with 400 InvalidArgument on GetObject/DeleteObject, valid-format VersionId from another key yields 404 NoSuchVersion on GetObject and 204 no-op on DeleteObject, and DeleteObject(VersionId='null') is a no-op when no null version exists.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "not-a-valid-version-id"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "not-a-valid-version-id"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "other",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${7.VersionId}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${7.VersionId}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "other"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_list_object_versions_paging_and_markers",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "ListObjectVersions counts Versions and DeleteMarkers together toward MaxKeys, pages mid-key with KeyMarker+VersionIdMarker, and rejects VersionIdMarker without KeyMarker with 400 InvalidArgument.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/2",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/1",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "a/",
+     "MaxKeys": 2
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "a/",
+     "MaxKeys": 2,
+     "KeyMarker": "${7.NextKeyMarker}",
+     "VersionIdMarker": "${7.NextVersionIdMarker}"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}",
+     "VersionIdMarker": "${7.NextVersionIdMarker}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_list_object_versions_delimiter_and_sorting",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "ListObjectVersions with Delimiter still emits CommonPrefixes for prefixes that only hold delete markers and non-current versions, while ListObjectsV2 omits those prefixes.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/x",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/y",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/y"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "root",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "root",
+     "Body": {
+      "$bytes": "4"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/x"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_delete_bucket_with_only_delete_markers",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteBucket must fail with 409 BucketNotEmpty when all real versions are gone and only a delete marker remains, succeeding only after that delete marker is deleted by VersionId.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${3.VersionId}"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_mixed_existing_missing_versioned",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "In a versioned bucket, DeleteObjects creates a delete marker even for a never-existent key when VersionId is omitted, while deleting an explicit VersionId omits DeleteMarker fields and promotes the prior version.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "keep_nc",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "keep_nc",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "del_ver",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "del_ver",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "keep_nc"
+       },
+       {
+        "Key": "del_ver",
+        "VersionId": "${5.VersionId}"
+       },
+       {
+        "Key": "never_existed"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_quiet_mode_and_unversioned_missing",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "With Quiet=false, missing keys are reported in Deleted (not Errors); with Quiet=true, Deleted is completely omitted from the response while objects are still removed.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "2"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "a"
+       },
+       {
+        "Key": "missing1"
+       }
+      ],
+      "Quiet": false
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "b"
+       },
+       {
+        "Key": "missing2"
+       }
+      ],
+      "Quiet": true
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_duplicate_keys_versioned_and_unversioned",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "Duplicate keys in a single DeleteObjects call are NOT deduplicated: unversioned returns two Deleted items, and versioned stacks two separate delete markers with distinct DeleteMarkerVersionIds.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dup",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "dup"
+       },
+       {
+        "Key": "dup"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b2}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dup",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b2}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "dup"
+       },
+       {
+        "Key": "dup"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_null_version_id_unversioned_vs_suspended",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "DeleteObjects with VersionId='null' deletes unversioned objects cleanly and in a Suspended bucket removes only the 'null' version without inserting a delete marker, restoring the previous versioned object.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "unver"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "k",
+        "VersionId": "null"
+       },
+       {
+        "Key": "absent",
+        "VersionId": "null"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b2}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b2}",
+     "VersioningConfiguration": {
+      "Status": "Suspended"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "vnull"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b2}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "k",
+        "VersionId": "null"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_empty_list_error",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteObjects with an empty Objects list is rejected with 400 MalformedXML in both Quiet=false and Quiet=true modes rather than returning an empty 200 OK.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "keep"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": []
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [],
+      "Quiet": true
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_more_errors_than_successes",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteObjects returns HTTP 200 with both Deleted and Errors populated even when errors outnumber successes, and Quiet=true suppresses Deleted while still returning every entry in Errors.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ok",
+     "Body": {
+      "$bytes": "good"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "ok",
+        "VersionId": "${2.VersionId}"
+       },
+       {
+        "Key": "e1",
+        "VersionId": "bad-vid-1"
+       },
+       {
+        "Key": "e2",
+        "VersionId": "bad-vid-2"
+       },
+       {
+        "Key": "e3",
+        "VersionId": "bad-vid-3"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": true,
+      "Objects": [
+       {
+        "Key": "ok2"
+       },
+       {
+        "Key": "e4",
+        "VersionId": "bad-vid-4"
+       },
+       {
+        "Key": "e5",
+        "VersionId": "bad-vid-5"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_delete_marker_response_fields",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Deleting a delete marker by its VersionId via DeleteObjects sets DeleteMarker=true and DeleteMarkerVersionId equal to VersionId, whereas deleting a normal object version omits both fields.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "k",
+        "VersionId": "${3.VersionId}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "k",
+        "VersionId": "${2.VersionId}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_onto_self_without_and_with_changes",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Copying an object onto itself with default or explicit MetadataDirective='COPY' fails with 400 InvalidRequest; MetadataDirective='REPLACE' succeeds and wipes omitted metadata/ContentType.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ContentType": "text/plain",
+     "Metadata": {
+      "a": "1"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": "${b1}/k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": "${b1}/k",
+     "MetadataDirective": "COPY"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": "${b1}/k",
+     "MetadataDirective": "REPLACE",
+     "ContentType": "text/plain",
+     "Metadata": {
+      "a": "2"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": "${b1}/k",
+     "MetadataDirective": "REPLACE"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_onto_self_versioned_and_tagging_directive",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Even in a versioned bucket, self-copy without metadata/storage-class change — including TaggingDirective='REPLACE' alone — fails with 400 InvalidRequest, while combining MetadataDirective='REPLACE' creates a new version with replaced tags.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     },
+     "Metadata": {
+      "m": "1"
+     },
+     "Tagging": "t=1"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": "${b1}/k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": "${b1}/k",
+     "TaggingDirective": "REPLACE",
+     "Tagging": "t=2"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": "${b1}/k",
+     "MetadataDirective": "REPLACE",
+     "Metadata": {
+      "m": "1"
+     },
+     "TaggingDirective": "REPLACE",
+     "Tagging": "t=2"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_metadata_and_tagging_directives",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "MetadataDirective='COPY' ignores caller-provided Metadata and copies source headers, TaggingDirective acts independently of MetadataDirective, and TaggingDirective='REPLACE' without Tagging clears tags.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "Body": {
+      "$bytes": "data"
+     },
+     "ContentType": "application/json",
+     "Metadata": {
+      "k1": "v1"
+     },
+     "Tagging": "t1=one&t2=two"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_copy",
+     "CopySource": "${b1}/src",
+     "MetadataDirective": "COPY",
+     "Metadata": {
+      "ignored": "x"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_copy"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_copy"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_rep_tags",
+     "CopySource": "${b1}/src",
+     "MetadataDirective": "COPY",
+     "TaggingDirective": "REPLACE",
+     "Tagging": "t3=three"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_rep_tags"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_rep_tags"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_clear_tags",
+     "CopySource": "${b1}/src",
+     "TaggingDirective": "REPLACE"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst_clear_tags"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_from_specific_version_and_restore",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CopyObject from an older VersionId copies that version's body/metadata/tags with CopySourceVersionId set, and copying an older non-current version onto the same key succeeds without MetadataDirective='REPLACE'.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "old"
+     },
+     "Metadata": {
+      "ver": "1"
+     },
+     "Tagging": "v=1"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "new"
+     },
+     "Metadata": {
+      "ver": "2"
+     },
+     "Tagging": "v=2"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copy_old",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k",
+      "VersionId": "${2.VersionId}"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copy_old"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copy_old"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "k",
+      "VersionId": "${2.VersionId}"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_from_delete_marker",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CopyObject fails with 404 NoSuchKey when current version is a delete marker, fails with 400 InvalidRequest when targeting the delete marker's VersionId explicitly, and succeeds when targeting an older real version beneath it.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst1",
+     "CopySource": "${b1}/k"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst2",
+     "CopySource": "${b1}/k?versionId=${3.VersionId}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst3",
+     "CopySource": "${b1}/k?versionId=${2.VersionId}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst3"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_between_two_buckets_versioning_mismatch",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "Cross-bucket CopyObject independently sets CopySourceVersionId based on the source bucket's versioning state and VersionId based on the destination bucket's versioning state, while preserving metadata and tags.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "Body": {
+      "$bytes": "cross"
+     },
+     "Metadata": {
+      "origin": "b1"
+     },
+     "Tagging": "env=prod"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src",
+      "VersionId": "${3.VersionId}"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "back",
+     "CopySource": "${b2}/dst"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "back"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_missing_source_bucket_and_missing_key",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "CopyObject returns 404 NoSuchBucket when the source or destination bucket does not exist, distinct from 404 NoSuchKey when the source bucket exists but the key does not.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst1",
+     "CopySource": "${b2}/somekey"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst2",
+     "CopySource": "${b1}/missing_key"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "exists",
+     "Body": {
+      "$bytes": "hi"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst3",
+     "CopySource": "${b1}/exists"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object_url_encoded_source_string_and_storage_class",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "String CopySource must percent-decode spaces, plus, percent, and hash while parsing ?versionId=, and changing StorageClass to STANDARD_IA permits self-copy once while repeating the same StorageClass fails with 400 InvalidRequest.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/hello world+1%25#a.txt",
+     "Body": {
+      "$bytes": "special1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/hello world+1%25#a.txt",
+     "Body": {
+      "$bytes": "special2"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied",
+     "CopySource": "${b1}/dir/hello%20world%2B1%2525%23a.txt?versionId=${2.VersionId}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied",
+     "CopySource": "${b1}/copied",
+     "StorageClass": "STANDARD_IA"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied",
+     "CopySource": "${b1}/copied",
+     "StorageClass": "STANDARD_IA"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_upload_part_out_of_order_and_invalid_order",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Parts uploaded out of order are returned sorted by ListParts; CompleteMultipartUpload rejects out-of-order [2,1] and duplicate [1,1] part lists with 400 InvalidPartOrder without aborting the upload.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 2,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "tail"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$repeat": {
+       "text": "ab",
+       "times": 2621440
+      }
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 2,
+        "ETag": "${2.ETag}"
+       },
+       {
+        "PartNumber": 1,
+        "ETag": "${3.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${3.ETag}"
+       },
+       {
+        "PartNumber": 1,
+        "ETag": "${3.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${3.ETag}"
+       },
+       {
+        "PartNumber": 2,
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_overwrite_part_and_subset_complete",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Re-uploading the same PartNumber replaces its bytes/ETag so the old ETag fails with InvalidPart, and completing with a non-contiguous subset [1,5] succeeds while discarding unused part 2.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "old_small"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$repeat": {
+       "text": "cd",
+       "times": 2621440
+      }
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 2,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "unused"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 5,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "end"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       },
+       {
+        "PartNumber": 5,
+        "ETag": "${5.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${3.ETag}"
+       },
+       {
+        "PartNumber": 5,
+        "ETag": "${5.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_small_non_last_part_and_single_small_part",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "A non-last part smaller than 5 MiB fails CompleteMultipartUpload with 400 EntityTooSmall without aborting the upload, while completing with only that single small part succeeds with a '-1' ETag.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "tiny1"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 2,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "tiny2"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       },
+       {
+        "PartNumber": 2,
+        "ETag": "${3.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_part_number_bounds_and_wrong_key",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "UploadPart rejects PartNumber 0 and 10001 with 400 InvalidArgument while accepting 10000, and using a valid UploadId against a different Key fails with 404 NoSuchUpload across UploadPart, ListParts, and CompleteMultipartUpload.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "PartNumber": 0,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "a"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "PartNumber": 10001,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "a"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "PartNumber": 10000,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "maxpart"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "wrong_key",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "wrong_key",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "wrong_key",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 10000,
+        "ETag": "${4.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 10000,
+        "ETag": "${4.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_wrong_etag_and_quoted_vs_unquoted_etag",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CompleteMultipartUpload rejects a mismatched ETag with 400 InvalidPart, accepts both unquoted and quoted matching ETags, and always returns a quoted multipart ETag ending in '-1'.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "unquoted"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "unquoted",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "unquoted",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "\"00000000000000000000000000000000\""
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "unquoted",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "5d41402abc4b2a76b9719d911017c592"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "quoted"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "quoted",
+     "PartNumber": 1,
+     "UploadId": "${5.UploadId}",
+     "Body": {
+      "$bytes": "world"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "quoted",
+     "UploadId": "${5.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "\"7d793037a0760186574b0282f2f435e7\""
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "unquoted"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "quoted"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_complete_twice_and_abort_then_use",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Once a multipart upload is completed or aborted, all subsequent Complete, UploadPart, ListParts, and Abort calls with that UploadId fail with 404 NoSuchUpload.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "a"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "PartNumber": 1,
+     "UploadId": "${7.UploadId}",
+     "Body": {
+      "$bytes": "b"
+     }
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "UploadId": "${7.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "UploadId": "${7.UploadId}"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "PartNumber": 2,
+     "UploadId": "${7.UploadId}",
+     "Body": {
+      "$bytes": "c"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "UploadId": "${7.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "UploadId": "${7.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${8.ETag}"
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_list_parts_and_list_uploads_paging",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "ListParts paginates sparse part numbers via MaxParts and PartNumberMarker, and ListMultipartUploads paginates concurrent uploads on the same key via Prefix, MaxUploads, KeyMarker, UploadIdMarker, and Delimiter.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/2"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/1"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "1"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "PartNumber": 3,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "3"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "PartNumber": 5,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "5"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "PartNumber": 7,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "7"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "UploadId": "${1.UploadId}",
+     "MaxParts": 2
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "UploadId": "${1.UploadId}",
+     "MaxParts": 2,
+     "PartNumberMarker": 3
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "a/",
+     "MaxUploads": 2
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "a/",
+     "MaxUploads": 2,
+     "KeyMarker": "${11.NextKeyMarker}",
+     "UploadIdMarker": "${11.NextUploadIdMarker}"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/1",
+     "UploadId": "${2.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/2",
+     "UploadId": "${3.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b/1",
+     "UploadId": "${4.UploadId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_metadata_and_tagging_at_create",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "ContentType, user Metadata (with lowercased keys), and URL-encoded Tagging supplied at CreateMultipartUpload must survive CompleteMultipartUpload onto the assembled object.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ContentType": "application/pdf",
+     "Metadata": {
+      "author": "alice",
+      "MixedCase": "Val"
+     },
+     "Tagging": "env=dev&team=core+eng"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 1,
+     "UploadId": "${1.UploadId}",
+     "Body": {
+      "$bytes": "pdfdata"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_into_versioned_bucket",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Completing a multipart upload in a versioned bucket creates a new VersionId on top of existing versions, keeps the '-1' ETag in ListObjectVersions, and isolates CreateMultipartUpload tags to the new version.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": "stage=mp"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "PartNumber": 1,
+     "UploadId": "${3.UploadId}",
+     "Body": {
+      "$bytes": "v2mp"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "UploadId": "${3.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${4.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${5.VersionId}"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tagging_object_limit_10_and_duplicates",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "PutObjectTagging accepts 10 tags, rejects 11 tags with 400 BadRequest, rejects duplicate keys with 400 InvalidTag without clobbering existing tags, and clears all tags when given an empty TagSet.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "data"
+     }
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "k1",
+        "Value": "1"
+       },
+       {
+        "Key": "k2",
+        "Value": "2"
+       },
+       {
+        "Key": "k3",
+        "Value": "3"
+       },
+       {
+        "Key": "k4",
+        "Value": "4"
+       },
+       {
+        "Key": "k5",
+        "Value": "5"
+       },
+       {
+        "Key": "k6",
+        "Value": "6"
+       },
+       {
+        "Key": "k7",
+        "Value": "7"
+       },
+       {
+        "Key": "k8",
+        "Value": "8"
+       },
+       {
+        "Key": "k9",
+        "Value": "9"
+       },
+       {
+        "Key": "k10",
+        "Value": "10"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "k1",
+        "Value": "1"
+       },
+       {
+        "Key": "k2",
+        "Value": "2"
+       },
+       {
+        "Key": "k3",
+        "Value": "3"
+       },
+       {
+        "Key": "k4",
+        "Value": "4"
+       },
+       {
+        "Key": "k5",
+        "Value": "5"
+       },
+       {
+        "Key": "k6",
+        "Value": "6"
+       },
+       {
+        "Key": "k7",
+        "Value": "7"
+       },
+       {
+        "Key": "k8",
+        "Value": "8"
+       },
+       {
+        "Key": "k9",
+        "Value": "9"
+       },
+       {
+        "Key": "k10",
+        "Value": "10"
+       },
+       {
+        "Key": "k11",
+        "Value": "11"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "dup",
+        "Value": "1"
+       },
+       {
+        "Key": "dup",
+        "Value": "2"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": []
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tagging_key_value_length_limits_object_and_bucket",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Both object and bucket tags allow 128-char keys, 256-char values, and empty values, while rejecting 129-char keys, 257-char values, empty keys, and duplicate bucket tag keys with 400 InvalidTag.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "data"
+     }
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "Value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+       },
+       {
+        "Key": "emptyval",
+        "Value": ""
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefx",
+        "Value": "v"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "k",
+        "Value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefx"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "",
+        "Value": "v"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "Value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefx",
+        "Value": "v"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "d",
+        "Value": "1"
+       },
+       {
+        "Key": "d",
+        "Value": "2"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tagging_aws_prefix_bucket_vs_object",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "GetBucketTagging returns 404 NoSuchTagSet when untagged (unlike GetObjectTagging's 200 empty TagSet), and 'aws:'/'AWS:' prefix restrictions are enforced by S3 on bucket tags vs object tags.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "data"
+     }
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "aws:test",
+        "Value": "1"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "AWS:test",
+        "Value": "1"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "aws:test",
+        "Value": "1"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "ok",
+        "Value": "1"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tagging_specific_object_version_isolation",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Object tags are scoped per VersionId: reading, replacing, or deleting tags on a non-current VersionId does not affect the current version and returns the targeted VersionId.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     },
+     "Tagging": "ver=1"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "ver",
+        "Value": "1_upd"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "ver",
+        "Value": "2_new"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${2.VersionId}"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tagging_after_overwrite_and_after_copy",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Overwriting an object with PutObject wipes previous tags, and CopyObject deep-copies tags by default so later source tag mutations do not affect the copy.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     },
+     "Tagging": "a=1&b=2"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "src",
+        "Value": "yes"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k_copy",
+     "CopySource": "${b1}/k"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k_copy"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "src",
+        "Value": "changed"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k_copy"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k_rep",
+     "CopySource": "${b1}/k",
+     "TaggingDirective": "REPLACE",
+     "Tagging": "new=1"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k_rep"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tagging_header_string_odd_characters",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "PutObject's Tagging string URL-decodes %20/+ to space, %2B to '+', and 'empty=' to empty value, while rejecting duplicate keys, disallowed characters ('$'), and >10 tags atomically without creating the object.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ok",
+     "Body": {
+      "$bytes": "1"
+     },
+     "Tagging": "sp=hello%20world&plus=a+b&sym=a_b.c:d/e%3Df%2Bg-h%40i&empty="
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ok"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dup_hdr",
+     "Body": {
+      "$bytes": "2"
+     },
+     "Tagging": "k=1&k=2"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "bad_char",
+     "Body": {
+      "$bytes": "3"
+     },
+     "Tagging": "bad=val%24dollar"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "too_many",
+     "Body": {
+      "$bytes": "4"
+     },
+     "Tagging": "a1=1&a2=2&a3=3&a4=4&a5=5&a6=6&a7=7&a8=8&a9=9&a10=10&a11=11"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ }
+]
