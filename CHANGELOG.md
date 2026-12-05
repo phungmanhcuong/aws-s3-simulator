@@ -14,6 +14,9 @@ First version.
 - Recordings of real Amazon S3 as the test suite: a hand-written base set and scenario files written by Google
   Gemini. Each Gemini file was scored once before the engine was changed for it; the first-run numbers are in the
   [comparison](docs/comparison.md).
+- Held-out scenarios (80 scenarios, 1,024 calls, engine frozen at `3a182d0` before they were written, scored once):
+  58 of 80 scenarios agree with real S3; 97.6% of calls have the same outcome and 92.3% the same values (moto: 0 of
+  80, 94.9%, 26.2%; LocalStack 3.8.1: 0 of 80, 88.1%, 33.9%).
 - [docs/real-s3-findings.md](docs/real-s3-findings.md): the behaviours of real S3 the first engine got wrong.
 - Comparison with moto and LocalStack on the same recordings.
 

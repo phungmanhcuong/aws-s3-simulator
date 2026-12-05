@@ -107,17 +107,19 @@ exceptions; the simulator only supplies what S3 would have answered. Details: [h
 The same scenarios, run on real S3 and on each emulator ([method and every number](docs/comparison.md)):
 
 <!-- scores -->
+Held-out scenarios (80 scenarios, 1024 calls; the engine was frozen before they were written and not changed after):
+
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real S3 | 150 of 151 | 0 of 151 | 5 of 151 |
-| Calls with the same outcome (success, or the same error) | 99.9% | 89.8% | 86.3% |
-| Calls with the same response fields and values | 99.9% | 28.6% | 37.7% |
+| Scenarios that agree with real S3 | 58 of 80 | 0 of 80 | 0 of 80 |
+| Calls with the same outcome (success, or the same error) | 97.6% | 94.9% | 88.1% |
+| Calls with the same response fields and values | 92.3% | 26.2% | 33.9% |
 <!-- /scores -->
 
 > [!NOTE]
-> The simulator was corrected on these scenarios after its first run on them, so its 100% is the result of that, not
-> a prediction. Its first-run numbers on scenarios it had not seen are in the [comparison](docs/comparison.md) and the
-> [changelog](CHANGELOG.md).
+> On the 151 scenarios the engine was developed and corrected on it agrees on 150. The held-out numbers above are
+> the ones to expect on calls nobody has recorded yet: most calls behave like real S3, and about 1 call in 13 differs
+> in some response value. Every difference is listed in the [comparison](docs/comparison.md).
 
 ## Documentation
 

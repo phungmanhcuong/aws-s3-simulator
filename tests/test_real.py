@@ -10,7 +10,10 @@ import simlab
 from conftest import FIX, load, replay, scenario_files
 
 # share of scenarios that must agree, per recording file (measured; raise when a fix raises it)
-FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gemini_r2b.json": 0.97}
+# The held-out files keep the score of their single run with the frozen engine (23 and 35 of 40): the engine is not
+# tuned on them, so their floors say "not worse", never "fixed".
+FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gemini_r2b.json": 0.97,
+          "holdout_a.json": 0.57, "holdout_b.json": 0.87}
 
 
 @pytest.mark.parametrize("name", scenario_files())

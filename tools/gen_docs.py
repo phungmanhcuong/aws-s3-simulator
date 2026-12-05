@@ -15,7 +15,9 @@ NAMES = {"sim": "aws-s3-simulator", "moto": "moto 5.2", "localstack": "LocalStac
 FILES = {"base.json": "Base set (hand-written; the simulator was built on it)",
          "gemini_r1a.json": "Round 1a: objects and listing", "gemini_r1b.json": "Round 1b: versioning, multipart, copy, tags",
          "gemini_r2a.json": "Round 2a: mixed workflows", "gemini_r2b.json": "Round 2b: errors and validation order",
-         "holdout.json": "Held-out round"}
+         "holdout_a.json": "Held-out a: mixed workflows (scored once, engine not changed afterwards)",
+         "holdout_b.json": "Held-out b: Gemini's own choice of final exam (scored once, engine not changed afterwards)"}
+HELD = ("holdout_a.json", "holdout_b.json")
 
 
 def totals(d: dict, target: str, files=None) -> dict:
@@ -42,7 +44,16 @@ def comparison_md(d: dict) -> str:
              "- a **scenario agrees** when every one of its calls agrees on all three.", "",
              "The simulator was corrected on each file after its first run on it, so its totals below are the state after",
              "those corrections. What it scored on a file before seeing it is given under each file as its first run.", "",
-             "## All scenarios", "", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets)]
+             "## Held-out scenarios: what to expect on calls it has not seen", "",
+             "The engine was frozen before these two files were written, they were scored once, and the engine was not",
+             "changed afterwards.", "", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets)]
+    held = {t: totals(d, t, HELD) for t in targets}
+    lines.append("| Scenarios that agree with real S3 | " + " | ".join(f"{held[t]['agree']} of {held[t]['scenarios']}" for t in targets) + " |")
+    for k, label in (("outcome", "Calls with the same outcome"), ("keys", "Calls with the same fields"),
+                     ("values", "Calls with the same values")):
+        lines.append(f"| {label} | " + " | ".join(pct(held[t][k]) for t in targets) + " |")
+    lines.append("| Calls compared | " + " | ".join(str(held[t]["steps"]) for t in targets) + " |")
+    lines += ["", "## All scenarios", "", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets)]
     tot = {t: totals(d, t) for t in targets}
     lines.append("| Scenarios that agree with real S3 | " + " | ".join(f"{tot[t]['agree']} of {tot[t]['scenarios']}" for t in targets) + " |")
     for k, label in (("outcome", "Calls with the same outcome"), ("keys", "Calls with the same fields"),
@@ -79,8 +90,10 @@ def readme(d: dict) -> str:
     """The README with its score table (between the scores markers) written from the data."""
     pct = lambda v: f"{100 * v:.1f}%"
     targets = [t for t in NAMES if any(t in e["targets"] for e in d["files"].values())]
-    tot = {t: totals(d, t) for t in targets}
-    rows = ["<!-- scores -->", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets),
+    tot = {t: totals(d, t, HELD) for t in targets}
+    rows = ["<!-- scores -->", f"Held-out scenarios ({tot['sim']['scenarios']} scenarios, {tot['sim']['steps']} calls; the engine was "
+            "frozen before they were written and not changed after):", "",
+            "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets),
             "| Scenarios that agree with real S3 | " + " | ".join(f"{tot[t]['agree']} of {tot[t]['scenarios']}" for t in targets) + " |",
             "| Calls with the same outcome (success, or the same error) | " + " | ".join(pct(tot[t]["outcome"]) for t in targets) + " |",
             "| Calls with the same response fields and values | " + " | ".join(pct(tot[t]["values"]) for t in targets) + " |",

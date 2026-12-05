@@ -107,6 +107,60 @@
      "message": 0.7872
     }
    }
+  },
+  "holdout_a.json": {
+   "scenarios": 40,
+   "steps": 616,
+   "targets": {
+    "sim": {
+     "agree": 23,
+     "outcome": 0.9692,
+     "keys": 0.9383,
+     "values": 0.8994,
+     "message": 0.961
+    },
+    "moto": {
+     "agree": 0,
+     "outcome": 0.9416,
+     "keys": 0.2695,
+     "values": 0.2646,
+     "message": 0.9351
+    },
+    "localstack": {
+     "agree": 0,
+     "outcome": 0.8912,
+     "keys": 0.3474,
+     "values": 0.3393,
+     "message": 0.8912
+    }
+   }
+  },
+  "holdout_b.json": {
+   "scenarios": 40,
+   "steps": 408,
+   "targets": {
+    "sim": {
+     "agree": 35,
+     "outcome": 0.9853,
+     "keys": 0.973,
+     "values": 0.9583,
+     "message": 0.9804
+    },
+    "moto": {
+     "agree": 0,
+     "outcome": 0.9608,
+     "keys": 0.2574,
+     "values": 0.2574,
+     "message": 0.951
+    },
+    "localstack": {
+     "agree": 0,
+     "outcome": 0.8652,
+     "keys": 0.3382,
+     "values": 0.3382,
+     "message": 0.8652
+    }
+   }
   }
  },
  "first_runs": {
@@ -135,6 +189,24 @@
     "outcome": 0.898,
     "keys": 0.896,
     "values": 0.875
+   }
+  },
+  "holdout_a.json": {
+   "code": "3a182d0",
+   "sim": {
+    "agree": 23,
+    "outcome": 0.969,
+    "keys": 0.938,
+    "values": 0.899
+   }
+  },
+  "holdout_b.json": {
+   "code": "3a182d0",
+   "sim": {
+    "agree": 35,
+    "outcome": 0.985,
+    "keys": 0.973,
+    "values": 0.958
    }
   }
  }
