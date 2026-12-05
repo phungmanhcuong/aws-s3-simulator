@@ -1,0 +1,27 @@
+# Limits
+
+## Not simulated
+
+Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: bucket policies and ACLs,
+encryption settings and customer keys, lifecycle, replication, notifications, website and CORS configuration, Object
+Lock and legal holds, Select, inventory, analytics, access points, presigned URLs, `GetObjectAttributes`,
+`UploadPartCopy`, `RestoreObject`, `GetObject` with `PartNumber`.
+
+## Simulated with a difference
+
+| Topic | Difference |
+|---|---|
+| Permissions | There are none: every call is allowed. `AccessDenied` is never returned |
+| Regions | A bucket remembers its region, but any client reaches any bucket; there are no redirects |
+| `CreateBucket` response | Recorded in ap-southeast-1 only; the `Location` of a us-east-1 bucket was not recorded |
+| Bucket names | Not validated (the recordings use generated names) |
+| Consistency and time | Every call takes effect at once. `LastModified` comes from the clock you pass |
+| Opaque values | Version ids, upload ids and continuation tokens have another form than real ones |
+| Size | Objects live in memory. Multipart checksums (CRC64NVME) are computed in pure Python: about 2 s per 5 MB |
+| `If-Modified-Since` and other date conditions | Not simulated (they are ignored) |
+| Error fields beyond code and message | `ArgumentName` and similar fields are set for some errors; they were not compared |
+
+## What "checked against real S3" covers
+
+The recordings are the scenarios in `tests/fixtures/scenarios`: what is in them is checked; what is not is the
+author's reading of S3. If you find a difference, the most useful report is a scenario file that shows it.

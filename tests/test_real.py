@@ -6,7 +6,6 @@ import json
 import re
 
 import pytest
-
 import simlab
 from conftest import FIX, load, replay, scenario_files
 

@@ -1,0 +1,105 @@
+{
+ "files": {
+  "base.json": {
+   "scenarios": 31,
+   "steps": 189,
+   "targets": {
+    "sim": {
+     "agree": 31,
+     "outcome": 1.0,
+     "keys": 1.0,
+     "values": 1.0,
+     "message": 1.0
+    },
+    "moto": {
+     "agree": 0,
+     "outcome": 0.9683,
+     "keys": 0.2646,
+     "values": 0.2646,
+     "message": 0.9577
+    },
+    "localstack": {
+     "agree": 0,
+     "outcome": 0.9101,
+     "keys": 0.328,
+     "values": 0.328,
+     "message": 0.9101
+    }
+   }
+  },
+  "gemini_r1a.json": {
+   "scenarios": 40,
+   "steps": 427,
+   "targets": {
+    "sim": {
+     "agree": 40,
+     "outcome": 1.0,
+     "keys": 1.0,
+     "values": 1.0,
+     "message": 0.9953
+    },
+    "moto": {
+     "agree": 0,
+     "outcome": 0.9204,
+     "keys": 0.1686,
+     "values": 0.1663,
+     "message": 0.9157
+    },
+    "localstack": {
+     "agree": 0,
+     "outcome": 0.9251,
+     "keys": 0.2529,
+     "values": 0.2506,
+     "message": 0.9251
+    }
+   }
+  },
+  "gemini_r1b.json": {
+   "scenarios": 40,
+   "steps": 391,
+   "targets": {
+    "sim": {
+     "agree": 40,
+     "outcome": 1.0,
+     "keys": 1.0,
+     "values": 1.0,
+     "message": 0.9974
+    },
+    "moto": {
+     "agree": 0,
+     "outcome": 0.9335,
+     "keys": 0.3402,
+     "values": 0.3248,
+     "message": 0.9156
+    },
+    "localstack": {
+     "agree": 0,
+     "outcome": 0.8517,
+     "keys": 0.4271,
+     "values": 0.4169,
+     "message": 0.8517
+    }
+   }
+  }
+ },
+ "first_runs": {
+  "gemini_r1a.json": {
+   "code": "aaf7e3a",
+   "sim": {
+    "agree": 18,
+    "outcome": 0.927,
+    "keys": 0.92,
+    "values": 0.892
+   }
+  },
+  "gemini_r1b.json": {
+   "code": "aaf7e3a",
+   "sim": {
+    "agree": 19,
+    "outcome": 0.939,
+    "keys": 0.916,
+    "values": 0.854
+   }
+  }
+ }
+}
