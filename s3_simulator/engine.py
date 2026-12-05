@@ -702,7 +702,9 @@ class Engine(Config):
         attrs = dict(p) if replace else {"ContentType": s.content_type, "Metadata": s.metadata, **s.headers}
         attrs["StorageClass"] = p.get("StorageClass") or "STANDARD"
         attrs["Tagging"] = p.get("Tagging") if p.get("TaggingDirective") == "REPLACE" else s.tags
-        v = self._store(dst, self._make(dst, p["Key"], s.data, attrs, request, etag=s.etag,
+        # a copy is a new single-part object: a multipart source's "-N" ETag becomes the MD5 of the bytes
+        v = self._store(dst, self._make(dst, p["Key"], s.data, attrs, request,
+                                        etag=None if "-" in s.etag else s.etag,
                                         algorithm=p.get("ChecksumAlgorithm") or s.checksum_algorithm))
         out = {"ServerSideEncryption": "AES256",
                "CopyObjectResult": {"ETag": v.etag, "LastModified": v.last_modified, "ChecksumType": "FULL_OBJECT",
@@ -954,6 +956,13 @@ class Engine(Config):
             raise S3Error(400, "InvalidArgument", "Part number must be an integer between 1 and 10000, inclusive",
                           ArgumentName="partNumber", ArgumentValue=str(n))
         data = self._body(p)
+        if p.get("ContentMD5") is not None:
+            md5 = _b64(p["ContentMD5"], 16)
+            if md5 is None:
+                raise S3Error(400, "InvalidDigest", "The Content-MD5 you specified was invalid.",
+                              **{"Content-MD5": p["ContentMD5"]})
+            if md5 != hashlib.md5(data).digest():
+                raise S3Error(400, "BadDigest", "The Content-MD5 you specified did not match what we received.")
         etag = '"%s"' % hashlib.md5(data).hexdigest()
         up.parts[n] = (etag, data, self.clock())
         algorithm = up.attrs.get("_alg") or request.get("checksum_algorithm") or "CRC32"
@@ -1007,6 +1016,13 @@ class Engine(Config):
         if numbers != sorted(set(numbers)):
             raise S3Error(400, "InvalidPartOrder", "The list of parts was not in ascending order. Parts must be ordered "
                                                    "by part number.")
+        alg = up.attrs.get("_alg")
+        if alg and up.attrs.get("_ctype") == "COMPOSITE":
+            for x in listed:
+                if not x.get(f"Checksum{alg}"):
+                    raise S3Error(400, "InvalidRequest", f"The upload was created using a {alg.lower()} checksum. The "
+                                  "complete request must include the checksum for each part. It was missing for part "
+                                  f"{x['PartNumber']} in the request.")
         for k, x in enumerate(listed):        # part by part: found, then large enough unless it is the last
             part = up.parts.get(x["PartNumber"])
             if part is None or part[0].strip('"') != (x.get("ETag") or "").strip('"'):
@@ -1024,14 +1040,17 @@ class Engine(Config):
             sums = [up.attrs["_sums"][n] for n in numbers]
             v.checksum_type, v.part_sums = "COMPOSITE", sums
             v.checksum_value = checksum(alg, b"".join(base64.b64decode(s) for s in sums)) + f"-{len(numbers)}"
-        if up.attrs.get("_version_id") and v.version_id != "null":
+        if up.attrs.get("_version_id"):    # the version announced at the start, also when versioning was suspended since
+            if v.version_id == "null":
+                b.keys[up.key] = [x for x in b.keys.get(up.key, []) if x is v or x.version_id != "null"] or [v]
             v.version_id = up.attrs["_version_id"]
         del b.uploads[up.upload_id]
         b.finished_uploads.add(up.upload_id)
         out = {"ServerSideEncryption": "AES256", "Location": f"https://{b.name}.s3.{b.region}.amazonaws.com/"
                + urllib.parse.quote(up.key, safe=""), "Bucket": b.name, "Key": up.key, "ETag": etag}
-        if v.version_id != "null":
-            out["VersionId"] = v.version_id
+        out.pop("VersionId", None)
+        if up.attrs.get("_version_id"):     # named by the versioning state when the upload began (recordings)
+            out["VersionId"] = up.attrs["_version_id"]
         b.completed[up.upload_id] = dict(out)
         out.update({f"Checksum{alg}": v.checksum_value, "ChecksumType": v.checksum_type})
         return 200, out
@@ -1078,15 +1097,16 @@ class Engine(Config):
         entries = entries[:limit]
         groups = [e for e in entries if isinstance(e, str)]
         plain = [e for e in entries if not isinstance(e, str)]
-        out = {"Bucket": b.name, "KeyMarker": key_marker, "UploadIdMarker": id_marker,
-               "NextKeyMarker": plain[-1].key if plain else ""}
+        enc = (lambda s: urllib.parse.quote_plus(s, safe="/")) if p.get("EncodingType") == "url" else (lambda s: s)
+        out = {"Bucket": b.name, "KeyMarker": enc(key_marker), "UploadIdMarker": id_marker,
+               "NextKeyMarker": enc(plain[-1].key) if plain else ""}
         if p.get("Prefix"):
             out["Prefix"] = prefix
         if delimiter:
             out["Delimiter"] = delimiter
         out.update(NextUploadIdMarker=plain[-1].upload_id if plain else "", MaxUploads=limit, IsTruncated=truncated)
         if plain:
-            out["Uploads"] = [{"UploadId": u.upload_id, "Key": u.key, "Initiated": u.initiated,
+            out["Uploads"] = [{"UploadId": u.upload_id, "Key": enc(u.key), "Initiated": u.initiated,
                                "StorageClass": u.attrs.get("StorageClass") or "STANDARD", "Owner": {"ID": OWNER},
                                "Initiator": {"ID": OWNER},
                                **({"ChecksumAlgorithm": u.attrs["_alg"], "ChecksumType": u.attrs["_ctype"]}
@@ -1094,5 +1114,7 @@ class Engine(Config):
                                **({"VersionId": u.attrs["_version_id"]} if u.attrs.get("_version_id") else {})}
                               for u in plain]
         if groups:
-            out["CommonPrefixes"] = [{"Prefix": g} for g in groups]
+            out["CommonPrefixes"] = [{"Prefix": enc(g)} for g in groups]
+        if p.get("EncodingType"):
+            out["EncodingType"] = p["EncodingType"]
         return 200, out

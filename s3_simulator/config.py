@@ -184,9 +184,13 @@ class Config:
         b = self._bucket(p)
         up = self._upload(b, p)
         src = p["CopySource"]
-        if isinstance(src, str):
-            sb, _, sk = src.lstrip("/").partition("/")
+        if isinstance(src, str):              # botocore sends "bucket/key?versionId=..."
+            import urllib.parse
+            path, _, query = src.partition("?")
+            sb, _, sk = urllib.parse.unquote(path.lstrip("/")).partition("/")
             src = {"Bucket": sb, "Key": sk}
+            if query.startswith("versionId="):
+                src["VersionId"] = query[len("versionId="):]
         sbucket = self.buckets.get(src["Bucket"])
         if sbucket is None:
             raise _no_such_bucket()
@@ -206,4 +210,6 @@ class Config:
         out = {"ServerSideEncryption": "AES256", "CopyPartResult": {"ETag": etag, "LastModified": now}}
         if s.version_id != "null":
             out["CopySourceVersionId"] = s.version_id
+        if up.attrs.get("_version_id"):
+            out["VersionId"] = up.attrs["_version_id"]
         return 200, out

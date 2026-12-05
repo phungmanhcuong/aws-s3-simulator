@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Found by the 0.2.0 held-out file, each recorded on real S3: `UploadPartCopy` from a named version;
+  `CompleteMultipartUpload` of a composite-checksum upload needs each part's checksum; `ListMultipartUploads` with
+  `EncodingType="url"`; `UploadPart` checks `ContentMD5`.
+- A copy of a multipart object gets the MD5 ETag of its bytes; a completed upload keeps the version id announced
+  when it began, also when versioning was suspended in between.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added
