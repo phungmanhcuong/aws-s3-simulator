@@ -1,0 +1,868 @@
+[
+ {
+  "name": "date_conditions_and_response_overrides",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ChecksumCRC32": "KKdM2Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ChecksumCRC32": "KKdM2Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "9fdb22c02cef180d7fd326993a39aada",
+      "$text": "dated"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ChecksumCRC32": "KKdM2Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "9fdb22c02cef180d7fd326993a39aada",
+      "$text": "dated"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ChecksumCRC32": "KKdM2Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "9fdb22c02cef180d7fd326993a39aada",
+      "$text": "dated"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 304,
+    "error": {
+     "Code": "304",
+     "Message": "Not Modified"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "KKdM2Q=="
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "KKdM2Q=="
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ChecksumCRC32": "KKdM2Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "CacheControl": "no-cache",
+     "ContentDisposition": "attachment",
+     "ContentEncoding": "identity",
+     "ContentLanguage": "vi",
+     "ContentType": "application/json",
+     "Expires": "<date>",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 5,
+      "$md5": "9fdb22c02cef180d7fd326993a39aada",
+      "$text": "dated"
+     },
+     "ExpiresString": "Fri, 01 Jan 2100 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ContentType": "application/json",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5,
+     "ETag": "\"9fdb22c02cef180d7fd326993a39aada\"",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "object_attributes_and_part_copy",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"781e5e245d69b566979b86e28d23f2c7\"",
+     "ChecksumSHA256": "hNiYd/DUBB77a/kaFvAkjy/Vc+avBcGflr7bn4gveII=",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:GetObjectAttributes on resource: \"arn:aws:s3:::${b1}/a/small.bin\" because no identity-based policy allows the s3:GetObjectAttributes action"
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:GetObjectAttributes on resource: \"arn:aws:s3:::${b1}/a/small.bin\" because no identity-based policy allows the s3:GetObjectAttributes action"
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:GetObjectAttributes on resource: \"arn:aws:s3:::${b1}/a/missing.bin\" because no identity-based policy allows the s3:GetObjectAttributes action"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"3f3b308e88c90df28a2f243a5c39cd0d\"",
+     "ChecksumCRC32": "6ojAvA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyPartResult": {
+      "ETag": "\"3f3b308e88c90df28a2f243a5c39cd0d\"",
+      "LastModified": "<date>"
+     }
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyPartResult": {
+      "ETag": "\"81b073de9370ea873f548e31b8adc081\"",
+      "LastModified": "<date>"
+     }
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "Range specified is not valid for source object of size: 10"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "<UploadId#1>",
+     "PartNumberMarker": 0,
+     "NextPartNumberMarker": 2,
+     "MaxParts": 1000,
+     "IsTruncated": false,
+     "Parts": [
+      {
+       "PartNumber": 1,
+       "LastModified": "<date>",
+       "ETag": "\"3f3b308e88c90df28a2f243a5c39cd0d\"",
+       "Size": 5242880
+      },
+      {
+       "PartNumber": 2,
+       "LastModified": "<date>",
+       "ETag": "\"81b073de9370ea873f548e31b8adc081\"",
+       "Size": 4
+      }
+     ],
+     "Initiator": {
+      "ID": "<owner>"
+     },
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "StorageClass": "STANDARD"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/a%2Fcopy.bin",
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "ETag": "\"774ce029e3c8acf832ab48ece2f8aa14-2\"",
+     "ChecksumCRC64NVME": "EzHmh6Nwo7g=",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:GetObjectAttributes on resource: \"arn:aws:s3:::${b1}/a/copy.bin\" because no identity-based policy allows the s3:GetObjectAttributes action"
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:GetObjectAttributes on resource: \"arn:aws:s3:::${b1}/a/copy.bin\" because no identity-based policy allows the s3:GetObjectAttributes action"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 206,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 6,
+     "ETag": "\"774ce029e3c8acf832ab48ece2f8aa14-2\"",
+     "ContentRange": "bytes 5242878-5242883/5242884",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 6,
+      "$md5": "b5e847c6175a8ef5bb543fb638e5a51b",
+      "$text": "qq2345"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "policy_cors_and_lifecycle",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetBucketPolicy",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchBucketPolicy",
+     "Message": "The bucket policy does not exist"
+    }
+   },
+   {
+    "op": "PutBucketPolicy",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MalformedPolicy",
+     "Message": "Policies must be valid JSON and the first byte must be '{'"
+    }
+   },
+   {
+    "op": "PutBucketPolicy",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MalformedPolicy",
+     "Message": "Could not parse the policy: Statement is empty!"
+    }
+   },
+   {
+    "op": "PutBucketPolicy",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketPolicy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"NoHttp\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::${b1}\",\"arn:aws:s3:::${b1}/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
+    }
+   },
+   {
+    "op": "DeleteBucketPolicy",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketPolicy",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchBucketPolicy",
+     "Message": "The bucket policy does not exist"
+    }
+   },
+   {
+    "op": "GetBucketCors",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchCORSConfiguration",
+     "Message": "The CORS configuration does not exist"
+    }
+   },
+   {
+    "op": "PutBucketCors",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutBucketCors",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "Found unsupported HTTP method in CORS config. Unsupported method is FETCH"
+    }
+   },
+   {
+    "op": "GetBucketCors",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "CORSRules": [
+      {
+       "AllowedMethods": [
+        "GET",
+        "PUT"
+       ],
+       "AllowedOrigins": [
+        "*"
+       ],
+       "ExposeHeaders": [
+        "ETag"
+       ],
+       "MaxAgeSeconds": 300
+      }
+     ]
+    }
+   },
+   {
+    "op": "DeleteBucketCors",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketCors",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchCORSConfiguration",
+     "Message": "The CORS configuration does not exist"
+    }
+   },
+   {
+    "op": "GetBucketLifecycleConfiguration",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchLifecycleConfiguration",
+     "Message": "The lifecycle configuration does not exist"
+    }
+   },
+   {
+    "op": "PutBucketLifecycleConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K"
+    }
+   },
+   {
+    "op": "GetBucketLifecycleConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K",
+     "Rules": [
+      {
+       "Expiration": {
+        "Days": 7
+       },
+       "ID": "expire-tmp",
+       "Filter": {
+        "Prefix": "tmp/"
+       },
+       "Status": "Enabled"
+      },
+      {
+       "ID": "abort-mpu",
+       "Filter": {},
+       "Status": "Enabled",
+       "AbortIncompleteMultipartUpload": {
+        "DaysAfterInitiation": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutBucketLifecycleConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "'Days' for Expiration action must be a positive integer"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Expiration": "expiry-date=\"<date>\", rule-id=\"expire-tmp\"",
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "Expiration": "expiry-date=\"<date>\", rule-id=\"expire-tmp\"",
+     "LastModified": "<date>",
+     "ContentLength": 1,
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "DeleteBucketLifecycle",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketLifecycleConfiguration",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchLifecycleConfiguration",
+     "Message": "The lifecycle configuration does not exist"
+    }
+   }
+  ]
+ },
+ {
+  "name": "encryption_access_block_and_ownership",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetBucketEncryption",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryptionConfiguration": {
+      "Rules": [
+       {
+        "ApplyServerSideEncryptionByDefault": {
+         "SSEAlgorithm": "AES256"
+        },
+        "BucketKeyEnabled": false,
+        "BlockedEncryptionTypes": {
+         "EncryptionType": [
+          "SSE-C"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketEncryption",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetBucketEncryption",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryptionConfiguration": {
+      "Rules": [
+       {
+        "ApplyServerSideEncryptionByDefault": {
+         "SSEAlgorithm": "AES256"
+        },
+        "BucketKeyEnabled": false,
+        "BlockedEncryptionTypes": {
+         "EncryptionType": [
+          "SSE-C"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketEncryption",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MalformedXML",
+     "Message": "The XML you provided was not well-formed or did not validate against our published schema"
+    }
+   },
+   {
+    "op": "DeleteBucketEncryption",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketEncryption",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryptionConfiguration": {
+      "Rules": [
+       {
+        "ApplyServerSideEncryptionByDefault": {
+         "SSEAlgorithm": "AES256"
+        },
+        "BucketKeyEnabled": false,
+        "BlockedEncryptionTypes": {
+         "EncryptionType": [
+          "SSE-C"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+     }
+    }
+   },
+   {
+    "op": "PutPublicAccessBlock",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchPublicAccessBlockConfiguration",
+     "Message": "The public access block configuration was not found"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerPreferred"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MalformedXML",
+     "Message": "The XML you provided was not well-formed or did not validate against our published schema"
+    }
+   },
+   {
+    "op": "DeleteBucketOwnershipControls",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "OwnershipControlsNotFoundError",
+     "Message": "The bucket ownership controls were not found"
+    }
+   }
+  ]
+ }
+]

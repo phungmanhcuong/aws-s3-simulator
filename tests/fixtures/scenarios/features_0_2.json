@@ -1,0 +1,717 @@
+[
+ {
+  "name": "date_conditions_and_response_overrides",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "If-Modified-Since and If-Unmodified-Since on GetObject, HeadObject and CopyObject; Response* overrides on GetObject",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "Body": {
+      "$bytes": "dated"
+     },
+     "ContentType": "text/plain"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "IfModifiedSince": "Mon, 01 Jan 2001 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "IfModifiedSince": "Fri, 01 Jan 2100 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "IfModifiedSince": "Fri, 01 Jan 2100 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "IfUnmodifiedSince": "Mon, 01 Jan 2001 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "IfUnmodifiedSince": "Fri, 01 Jan 2100 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "IfMatch": "${1.ETag}",
+     "IfUnmodifiedSince": "Mon, 01 Jan 2001 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "IfNoneMatch": "${1.ETag}",
+     "IfModifiedSince": "Mon, 01 Jan 2001 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/y.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "d/x.txt"
+     },
+     "CopySourceIfModifiedSince": "Fri, 01 Jan 2100 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/y.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "d/x.txt"
+     },
+     "CopySourceIfUnmodifiedSince": "Mon, 01 Jan 2001 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/y.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "d/x.txt"
+     },
+     "CopySourceIfModifiedSince": "Mon, 01 Jan 2001 00:00:00 GMT"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "ResponseContentType": "application/json",
+     "ResponseContentDisposition": "attachment",
+     "ResponseCacheControl": "no-cache",
+     "ResponseContentLanguage": "vi",
+     "ResponseExpires": "Fri, 01 Jan 2100 00:00:00 GMT",
+     "ResponseContentEncoding": "identity"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt",
+     "ResponseContentType": "application/json"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "d/x.txt"
+    }
+   }
+  ]
+ },
+ {
+  "name": "object_attributes_and_part_copy",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "GetObjectAttributes for a simple and a multipart object; UploadPartCopy with and without a range",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/small.bin",
+     "Body": {
+      "$bytes": "0123456789"
+     },
+     "ChecksumAlgorithm": "SHA256"
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/small.bin",
+     "ObjectAttributes": [
+      "ETag",
+      "Checksum",
+      "ObjectSize",
+      "StorageClass",
+      "ObjectParts"
+     ]
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/small.bin",
+     "ObjectAttributes": [
+      "ObjectSize"
+     ]
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/missing.bin",
+     "ObjectAttributes": [
+      "ETag"
+     ]
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/big.bin",
+     "Body": {
+      "$repeat": {
+       "text": "q",
+       "times": 5242880
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "${6.UploadId}",
+     "PartNumber": 1,
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "a/big.bin"
+     }
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "${6.UploadId}",
+     "PartNumber": 2,
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "a/small.bin"
+     },
+     "CopySourceRange": "bytes=2-5"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "${6.UploadId}",
+     "PartNumber": 3,
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "a/small.bin"
+     },
+     "CopySourceRange": "bytes=5-50"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "${6.UploadId}",
+     "PartNumber": 3,
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "a/missing.bin"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "${6.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "UploadId": "${6.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${7.CopyPartResult.ETag}"
+       },
+       {
+        "PartNumber": 2,
+        "ETag": "${8.CopyPartResult.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "ObjectAttributes": [
+      "ETag",
+      "ObjectParts",
+      "ObjectSize"
+     ]
+    }
+   },
+   {
+    "op": "GetObjectAttributes",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "ObjectAttributes": [
+      "ObjectParts"
+     ],
+     "MaxParts": 1
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a/copy.bin",
+     "Range": "bytes=5242878-5242883"
+    }
+   }
+  ]
+ },
+ {
+  "name": "policy_cors_and_lifecycle",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Bucket policy, CORS and lifecycle: missing, put, get, malformed, delete",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketPolicy",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketPolicy",
+    "params": {
+     "Bucket": "${b1}",
+     "Policy": "not json"
+    }
+   },
+   {
+    "op": "PutBucketPolicy",
+    "params": {
+     "Bucket": "${b1}",
+     "Policy": "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+   },
+   {
+    "op": "PutBucketPolicy",
+    "params": {
+     "Bucket": "${b1}",
+     "Policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"NoHttp\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::${b1}\",\"arn:aws:s3:::${b1}/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
+    }
+   },
+   {
+    "op": "GetBucketPolicy",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucketPolicy",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketPolicy",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketCors",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketCors",
+    "params": {
+     "Bucket": "${b1}",
+     "CORSConfiguration": {
+      "CORSRules": [
+       {
+        "AllowedMethods": [
+         "GET",
+         "PUT"
+        ],
+        "AllowedOrigins": [
+         "*"
+        ],
+        "MaxAgeSeconds": 300,
+        "ExposeHeaders": [
+         "ETag"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketCors",
+    "params": {
+     "Bucket": "${b1}",
+     "CORSConfiguration": {
+      "CORSRules": [
+       {
+        "AllowedMethods": [
+         "FETCH"
+        ],
+        "AllowedOrigins": [
+         "*"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketCors",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucketCors",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketCors",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketLifecycleConfiguration",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketLifecycleConfiguration",
+    "params": {
+     "Bucket": "${b1}",
+     "LifecycleConfiguration": {
+      "Rules": [
+       {
+        "ID": "expire-tmp",
+        "Status": "Enabled",
+        "Filter": {
+         "Prefix": "tmp/"
+        },
+        "Expiration": {
+         "Days": 7
+        }
+       },
+       {
+        "ID": "abort-mpu",
+        "Status": "Enabled",
+        "Filter": {},
+        "AbortIncompleteMultipartUpload": {
+         "DaysAfterInitiation": 3
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketLifecycleConfiguration",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketLifecycleConfiguration",
+    "params": {
+     "Bucket": "${b1}",
+     "LifecycleConfiguration": {
+      "Rules": [
+       {
+        "ID": "bad",
+        "Status": "Enabled",
+        "Filter": {
+         "Prefix": "x/"
+        },
+        "Expiration": {
+         "Days": 0
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "tmp/a.txt",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "tmp/a.txt"
+    }
+   },
+   {
+    "op": "DeleteBucketLifecycle",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketLifecycleConfiguration",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "encryption_access_block_and_ownership",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Default encryption, public access block and ownership controls",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketEncryption",
+    "params": {
+     "Bucket": "${b1}",
+     "ServerSideEncryptionConfiguration": {
+      "Rules": [
+       {
+        "ApplyServerSideEncryptionByDefault": {
+         "SSEAlgorithm": "AES256"
+        },
+        "BucketKeyEnabled": false
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketEncryption",
+    "params": {
+     "Bucket": "${b1}",
+     "ServerSideEncryptionConfiguration": {
+      "Rules": [
+       {
+        "ApplyServerSideEncryptionByDefault": {
+         "SSEAlgorithm": "DES"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutPublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}",
+     "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+     }
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerPreferred"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "Nobody"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ }
+]

@@ -17,6 +17,8 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Optional
 
+from .config import Config
+
 STORAGE_CLASSES = {"STANDARD", "REDUCED_REDUNDANCY", "STANDARD_IA", "ONEZONE_IA", "INTELLIGENT_TIERING", "GLACIER",
                    "DEEP_ARCHIVE", "GLACIER_IR", "EXPRESS_ONEZONE"}
 MIN_PART = 5 * 1024 * 1024
@@ -35,6 +37,14 @@ class NotSimulated(NotImplementedError):
 
 def _no_such_bucket():
     return S3Error(404, "NoSuchBucket", "The specified bucket does not exist")
+
+
+def _when(value) -> datetime.datetime:
+    """A date condition as botocore sends it: a datetime, or text in the HTTP date form."""
+    if isinstance(value, datetime.datetime):
+        return value if value.tzinfo else value.replace(tzinfo=datetime.timezone.utc)
+    import email.utils
+    return email.utils.parsedate_to_datetime(str(value))
 
 
 def _no_such_key():
@@ -224,7 +234,7 @@ HEADER_PARAMS = ("CacheControl", "ContentDisposition", "ContentEncoding", "Conte
                  "Expires")
 
 
-class Engine:
+class Engine(Config):
     def __init__(self, clock=None):
         self.buckets: dict = {}
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
@@ -428,7 +438,8 @@ class Engine:
                 raise S3Error(400, "BadDigest", f"The {alg} you specified did not match the calculated checksum.")
             request = {**request, "checksum_algorithm": alg}
         v = self._store(b, self._make(b, p["Key"], data, p, request))
-        out = {"ETag": v.etag, f"Checksum{v.checksum_algorithm}": v.checksum_value, "ChecksumType": v.checksum_type,
+        out = {**self._expiration(b, v.key, v.last_modified), "ETag": v.etag,
+               f"Checksum{v.checksum_algorithm}": v.checksum_value, "ChecksumType": v.checksum_type,
                "ServerSideEncryption": "AES256"}
         if v.version_id != "null":
             out["VersionId"] = v.version_id
@@ -484,6 +495,15 @@ class Engine:
             raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-Match")
         if p.get("IfNoneMatch") and p["IfNoneMatch"].strip('"') in (etag, "*"):
             raise S3Error(304, "304", "Not Modified")
+        now, changed = self.clock(), v.last_modified
+        since, until = p.get("IfModifiedSince"), p.get("IfUnmodifiedSince")
+        if until is not None and not p.get("IfMatch") and changed > _when(until):
+            if head:
+                raise S3Error(412, "412", "Precondition Failed")
+            raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-Unmodified-Since")
+        # a date in the future is ignored, as on S3; with If-None-Match the date is not looked at
+        if since is not None and not p.get("IfNoneMatch") and _when(since) <= now and changed <= _when(since):
+            raise S3Error(304, "304", "Not Modified")
         data, status, extra = v.data, 200, {}
         if part is not None:
             sizes = v.part_sizes if v.part_sizes is not None else [len(v.data)]
@@ -525,8 +545,18 @@ class Engine:
                                   versioned=b.versioning is not None)
         for name in ("CacheControl", "ContentDisposition", "ContentEncoding", "ContentLanguage", "ContentType",
                      "Expires"):
-            if p.get("Response" + name) is not None and not head:
+            if p.get("Response" + name) is not None and (not head or name == "ContentType"):
                 out[name] = p["Response" + name]
+        out.update(self._expiration(b, v.key, v.last_modified))
+        if out.get("Expires") is not None:      # botocore gives the header as a date and as the text it received
+            raw = out["Expires"]
+            text = raw if isinstance(raw, str) else _when(raw).strftime("%a, %d %b %Y %H:%M:%S GMT")
+            out["ExpiresString"] = text
+            try:
+                out["Expires"] = _when(text)
+            except (TypeError, ValueError):
+                out.pop("Expires")              # text that is not a date: botocore keeps only the text
+
         out["ContentLength"] = len(data)
         out.update(extra)
         if not head:
@@ -651,6 +681,13 @@ class Engine:
         setag = s.etag.strip('"')
         if (p.get("CopySourceIfMatch") and p["CopySourceIfMatch"].strip('"') not in (setag, "*")) or \
                 (p.get("CopySourceIfNoneMatch") and p["CopySourceIfNoneMatch"].strip('"') in (setag, "*")):
+            raise S3Error(412, "PreconditionFailed", PRECONDITION)
+        now = self.clock()
+        if (p.get("CopySourceIfUnmodifiedSince") is not None and not p.get("CopySourceIfMatch")
+                and s.last_modified > _when(p["CopySourceIfUnmodifiedSince"])) or \
+                (p.get("CopySourceIfModifiedSince") is not None and not p.get("CopySourceIfNoneMatch")
+                 and _when(p["CopySourceIfModifiedSince"]) <= now
+                 and s.last_modified <= _when(p["CopySourceIfModifiedSince"])):
             raise S3Error(412, "PreconditionFailed", PRECONDITION)
         cur = self._current(dst, p["Key"])
         if p.get("IfNoneMatch") == "*" and cur is not None and not cur.delete_marker:

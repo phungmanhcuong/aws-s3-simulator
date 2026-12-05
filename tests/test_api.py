@@ -53,8 +53,8 @@ def test_two_simulators_do_not_share_state():
 
 
 def test_an_operation_outside_the_simulator_says_so(s3):
-    with pytest.raises(NotSimulated, match="GetBucketPolicy"):
-        s3.get_bucket_policy(Bucket="b")
+    with pytest.raises(NotSimulated, match="GetBucketWebsite"):
+        s3.get_bucket_website(Bucket="b")
 
 
 def test_after_stop_calls_go_to_the_network_path_again():

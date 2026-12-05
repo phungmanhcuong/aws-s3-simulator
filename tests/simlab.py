@@ -26,7 +26,13 @@ ALLOWED = {
            "DeleteObject", "DeleteObjects", "CopyObject", "ListObjectsV2", "ListObjects", "CreateMultipartUpload",
            "UploadPart", "CompleteMultipartUpload", "AbortMultipartUpload", "ListParts", "ListMultipartUploads",
            "PutBucketVersioning", "GetBucketVersioning", "ListObjectVersions", "PutObjectTagging", "GetObjectTagging",
-           "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging"},
+           "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging",
+           # 0.2.0: bucket configurations on the scenario's own bucket (policies in scenarios only deny)
+           "UploadPartCopy", "PutBucketPolicy", "GetBucketPolicy", "DeleteBucketPolicy", "PutBucketCors",
+           "GetBucketCors", "DeleteBucketCors", "PutBucketLifecycleConfiguration", "GetBucketLifecycleConfiguration",
+           "DeleteBucketLifecycle", "PutBucketEncryption", "GetBucketEncryption", "DeleteBucketEncryption",
+           "PutPublicAccessBlock", "GetPublicAccessBlock", "DeletePublicAccessBlock", "PutBucketOwnershipControls",
+           "GetBucketOwnershipControls", "DeleteBucketOwnershipControls"},
 }
 ALLOWED["dynamodb"] = {"CreateTable", "DeleteTable", "DescribeTable", "ListTables", "PutItem", "GetItem", "DeleteItem",
                        "UpdateItem", "Query", "Scan", "BatchWriteItem", "BatchGetItem", "TransactWriteItems",
@@ -322,6 +328,8 @@ def mask(record: dict) -> dict:
                 return "<date>"
             if key == "FunctionUrl":
                 return re.sub(r"https://[a-z0-9]{20,}\.lambda-url\.", "https://<url-id>.lambda-url.", v)
+            if key == "Expiration" and "expiry-date=" in v:      # depends on the day of the run
+                return re.sub(r'expiry-date="[^"]*"', 'expiry-date="<date>"', text(v))
             if key == "LogResult":
                 return "<log>"
             if key in TIMES and v.isdigit():

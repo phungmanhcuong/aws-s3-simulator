@@ -2,23 +2,26 @@
 
 ## Not simulated
 
-Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: bucket policies and ACLs,
-encryption settings and customer keys, lifecycle, replication, notifications, website and CORS configuration, Object
-Lock and legal holds, Select, inventory, analytics, access points, presigned URLs, `GetObjectAttributes`,
-`UploadPartCopy`, `RestoreObject`, and `PutBucketVersioning` with an MFA device.
+Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: ACLs, customer-provided
+encryption keys, replication, notifications, website configuration, Object Lock and legal holds, Select, inventory,
+analytics, access points, presigned URLs, `RestoreObject`, and `GetObjectAttributes` (real S3 refused it for the
+account the recordings were made with, so its answers could not be recorded).
 
 ## Simulated with a difference
 
 | Topic | Difference |
 |---|---|
 | Permissions | There are none: every call is allowed. `AccessDenied` is never returned |
+| `PutBucketVersioning` with `MFA` | Always `NotDeviceOwnerError`: no MFA device belongs to the simulated account |
 | Regions | A bucket remembers its region, but any client reaches any bucket; there are no redirects |
 | `CreateBucket` response | Recorded in ap-southeast-1 only; the `Location` of a us-east-1 bucket was not recorded |
 | Bucket names | Not validated (the recordings use generated names) |
 | Consistency and time | Every call takes effect at once. `LastModified` comes from the clock you pass |
 | Opaque values | Version ids, upload ids and continuation tokens have another form than real ones |
 | Size | Objects live in memory. Multipart checksums (CRC64NVME) are computed in pure Python: about 2 s per 5 MB |
-| `If-Modified-Since` and other date conditions | Not simulated (they are ignored) |
+| Bucket policy, CORS, public access block | Stored and returned as on S3; not enforced: every call is allowed and no CORS headers are added |
+| Lifecycle | Rules are stored and the `Expiration` header is computed; objects are never expired or moved |
+| Default encryption | Stored and returned; objects are kept as given |
 | Error fields beyond code and message | `ArgumentName` and similar fields are set for some errors; they were not compared |
 
 ## What "checked against real S3" covers

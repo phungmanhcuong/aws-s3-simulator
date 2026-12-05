@@ -12,7 +12,7 @@ from conftest import FIX, load, replay, scenario_files
 # share of scenarios that must agree, per recording file (measured; raise when a fix raises it)
 # The held-out files keep the score of their single run with the frozen engine (23 and 35 of 40): the engine is not
 # tuned on them, so their floors say "not worse", never "fixed".
-FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gemini_r2b.json": 1.0, "fixes_0_2.json": 1.0,
+FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gemini_r2b.json": 1.0, "fixes_0_2.json": 1.0, "features_0_2.json": 0.75,
           "holdout_a.json": 0.8, "holdout_b.json": 0.92}
 
 
