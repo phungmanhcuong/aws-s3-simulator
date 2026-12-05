@@ -11,5 +11,5 @@
 from .engine import Engine, S3Error
 from .hook import Simulator
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["Simulator", "Engine", "S3Error"]
