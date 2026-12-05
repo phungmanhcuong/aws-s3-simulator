@@ -1,0 +1,642 @@
+[
+ {
+  "name": "conditional_deletes_and_batch_etags",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteObject IfMatch: stale 412, missing key 404, * on missing 404; DeleteObjects with ETag: per-key PreconditionFailed",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/x",
+     "Body": {
+      "$bytes": "one"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/x",
+     "Body": {
+      "$bytes": "two"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/x",
+     "IfMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/none",
+     "IfMatch": "*"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/none",
+     "IfMatch": "${2.ETag}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/y",
+     "Body": {
+      "$bytes": "why"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/z",
+     "Body": {
+      "$bytes": "zed"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "k/z",
+        "ETag": "${7.ETag}"
+       },
+       {
+        "Key": "k/y",
+        "ETag": "${1.ETag}"
+       },
+       {
+        "Key": "k/x",
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "k/"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/y",
+     "IfMatch": "${6.ETag}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k/y",
+     "IfMatch": "*"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_and_complete_destination_conditions",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CopyObject and CompleteMultipartUpload honour IfMatch and IfNoneMatch on the destination; the multipart Location encodes slashes",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src/a b+c.txt",
+     "Body": {
+      "$bytes": "source"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst/one.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src/a b+c.txt"
+     },
+     "IfMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst/one.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src/a b+c.txt"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst/one.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src/a b+c.txt"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst/one.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src/a b+c.txt"
+     },
+     "IfMatch": "${3.CopyObjectResult.ETag}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst/one.txt",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src/a b+c.txt"
+     },
+     "CopySourceIfNoneMatch": "\"00000000000000000000000000000000\"",
+     "IfMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp/dir/file name.bin"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp/dir/file name.bin",
+     "UploadId": "${7.UploadId}",
+     "PartNumber": 1,
+     "Body": {
+      "$bytes": "only-part"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp/dir/file name.bin",
+     "Body": {
+      "$bytes": "exists"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp/dir/file name.bin",
+     "UploadId": "${7.UploadId}",
+     "IfNoneMatch": "*",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${8.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp/dir/file name.bin",
+     "UploadId": "${7.UploadId}",
+     "IfMatch": "${9.ETag}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${8.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp/dir/file name.bin"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_checksums_and_versions",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CreateMultipartUpload echoes ChecksumAlgorithm and ChecksumType; ListParts, ListMultipartUploads and CompleteMultipartUpload carry versions as recorded",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32c.bin",
+     "ChecksumAlgorithm": "CRC32C"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/sha1.bin",
+     "ChecksumAlgorithm": "SHA1",
+     "ChecksumType": "COMPOSITE"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "ChecksumAlgorithm": "CRC32",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "c/"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "UploadId": "${4.UploadId}",
+     "PartNumber": 1,
+     "ChecksumAlgorithm": "CRC32",
+     "Body": {
+      "$repeat": {
+       "text": "q",
+       "times": 5242880
+      }
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "UploadId": "${4.UploadId}",
+     "PartNumber": 2,
+     "ChecksumAlgorithm": "CRC32",
+     "Body": {
+      "$bytes": "tail"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "UploadId": "${4.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "UploadId": "${4.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${6.ETag}",
+        "ChecksumCRC32": "${6.ChecksumCRC32}"
+       },
+       {
+        "PartNumber": 2,
+        "ETag": "${7.ETag}",
+        "ChecksumCRC32": "${7.ChecksumCRC32}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "ChecksumMode": "ENABLED"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "c/"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/crc32c.bin",
+     "UploadId": "${2.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/sha1.bin",
+     "UploadId": "${3.UploadId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tag_sets_removed_and_emptied",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "GetBucketTagging after DeleteBucketTagging and after an empty TagSet: NoSuchTagSet",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "team",
+        "Value": "a"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": []
+     }
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_listing_with_delimiters_and_pages",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "ListMultipartUploads pages with Delimiter count prefixes and uploads; the next markers",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "x/1"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "x/2"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "y"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "z/1"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "zz"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxUploads": 2
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxUploads": 2,
+     "KeyMarker": "${6.NextKeyMarker}",
+     "UploadIdMarker": "${6.NextUploadIdMarker}"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "MaxUploads": 1
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/",
+     "Prefix": "z"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     },
+     "MFA": "arn:aws:iam::000000000000:mfa/x 123456"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "x/1",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "x/2",
+     "UploadId": "${2.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "y",
+     "UploadId": "${3.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "z/1",
+     "UploadId": "${4.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "zz",
+     "UploadId": "${5.UploadId}"
+    }
+   }
+  ]
+ }
+]

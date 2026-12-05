@@ -12,8 +12,8 @@ from conftest import FIX, load, replay, scenario_files
 # share of scenarios that must agree, per recording file (measured; raise when a fix raises it)
 # The held-out files keep the score of their single run with the frozen engine (23 and 35 of 40): the engine is not
 # tuned on them, so their floors say "not worse", never "fixed".
-FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gemini_r2b.json": 0.97,
-          "holdout_a.json": 0.57, "holdout_b.json": 0.87}
+FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gemini_r2b.json": 1.0, "fixes_0_2.json": 1.0,
+          "holdout_a.json": 0.8, "holdout_b.json": 0.92}
 
 
 @pytest.mark.parametrize("name", scenario_files())
@@ -48,6 +48,6 @@ def test_the_comparison_can_fail():
 def test_fixtures_hold_no_account_data():
     for path in FIX.rglob("*.json"):
         text = path.read_text()
-        assert not re.search(r"\b\d{12}\b", text), f"12-digit number in {path.name}"
+        assert not re.search(r"\b(?!0{12})\d{12}\b", text), f"12-digit number in {path.name}"
         assert not re.search(r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}", text), f"access key pattern in {path.name}"
         assert "simtest-" not in json.dumps(json.loads(text)).replace("simtest-<run>", ""), f"bucket name in {path.name}"

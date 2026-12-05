@@ -1,0 +1,874 @@
+[
+ {
+  "name": "conditional_deletes_and_batch_etags",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"f97c5d29941bfb1b2fdab0874906ab82\"",
+     "ChecksumCRC32": "emyG8Q==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"b8a9f715dbb64fd5c56e7783c6820a61\"",
+     "ChecksumCRC32": "EcqKZg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"531e70a6745d07a8befbd79e5cc7e4c1\"",
+     "ChecksumCRC32": "KgKP8A==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"89e3eb66497b398d7d2250f0093903c6\"",
+     "ChecksumCRC32": "9HIONw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Deleted": [
+      {
+       "Key": "k/z"
+      },
+      {
+       "Key": "k/x"
+      }
+     ],
+     "Errors": [
+      {
+       "Key": "k/y",
+       "Code": "PreconditionFailed",
+       "Message": "At least one of the pre-conditions you specified did not hold"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "Contents": [
+      {
+       "Key": "k/y",
+       "LastModified": "<date>",
+       "ETag": "\"531e70a6745d07a8befbd79e5cc7e4c1\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 3,
+       "StorageClass": "STANDARD"
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "k/",
+     "MaxKeys": 1000,
+     "EncodingType": "url",
+     "KeyCount": 1
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "DeleteObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_and_complete_destination_conditions",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"36cd38f49b9afa08222c0dc9ebfe35eb\"",
+     "ChecksumCRC32": "X4p/cw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"36cd38f49b9afa08222c0dc9ebfe35eb\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "X4p/cw=="
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"36cd38f49b9afa08222c0dc9ebfe35eb\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "X4p/cw=="
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "mp/dir/file name.bin",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"227b6f82a6e3899fcbe9b6c18b875421\"",
+     "ChecksumCRC32": "kZPWpQ=="
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"e087923eb5dd1310f5f25ddd5ae5b580\"",
+     "ChecksumCRC32": "sp9msA==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailed",
+     "Message": "At least one of the pre-conditions you specified did not hold"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": false,
+    "status": 409,
+    "error": {
+     "Code": "ConditionalRequestConflict",
+     "Message": "The conditional request cannot succeed due to a conflicting operation against this resource."
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 6,
+     "ETag": "\"e087923eb5dd1310f5f25ddd5ae5b580\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_checksums_and_versions",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ChecksumAlgorithm": "CRC32C",
+     "ChecksumType": "COMPOSITE",
+     "VersionId": "<VersionId#1>",
+     "Bucket": "${b1}",
+     "Key": "c/crc32c.bin",
+     "UploadId": "<UploadId#2>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ChecksumAlgorithm": "SHA1",
+     "ChecksumType": "COMPOSITE",
+     "VersionId": "<VersionId#3>",
+     "Bucket": "${b1}",
+     "Key": "c/sha1.bin",
+     "UploadId": "<UploadId#4>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ChecksumAlgorithm": "CRC32",
+     "ChecksumType": "FULL_OBJECT",
+     "VersionId": "<VersionId#5>",
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "UploadId": "<UploadId#6>"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "c/sha1.bin",
+     "Prefix": "c/",
+     "NextUploadIdMarker": "<UploadId#4>",
+     "MaxUploads": 1000,
+     "IsTruncated": false,
+     "Uploads": [
+      {
+       "UploadId": "<UploadId#6>",
+       "Key": "c/crc32.bin",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       },
+       "ChecksumAlgorithm": "CRC32",
+       "ChecksumType": "FULL_OBJECT",
+       "VersionId": "<VersionId#5>"
+      },
+      {
+       "UploadId": "<UploadId#2>",
+       "Key": "c/crc32c.bin",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       },
+       "ChecksumAlgorithm": "CRC32C",
+       "ChecksumType": "COMPOSITE",
+       "VersionId": "<VersionId#1>"
+      },
+      {
+       "UploadId": "<UploadId#4>",
+       "Key": "c/sha1.bin",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       },
+       "ChecksumAlgorithm": "SHA1",
+       "ChecksumType": "COMPOSITE",
+       "VersionId": "<VersionId#3>"
+      }
+     ]
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"3f3b308e88c90df28a2f243a5c39cd0d\"",
+     "ChecksumCRC32": "6ojAvA==",
+     "VersionId": "<VersionId#5>"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ETag": "\"7aea2552dfe7eb84b9443b6fc9ba6e01\"",
+     "ChecksumCRC32": "fDe0XQ==",
+     "VersionId": "<VersionId#5>"
+    }
+   },
+   {
+    "op": "ListParts",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "VersionId": "<VersionId#5>",
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "UploadId": "<UploadId#6>",
+     "PartNumberMarker": 0,
+     "NextPartNumberMarker": 2,
+     "MaxParts": 1000,
+     "IsTruncated": false,
+     "Parts": [
+      {
+       "PartNumber": 1,
+       "LastModified": "<date>",
+       "ETag": "\"3f3b308e88c90df28a2f243a5c39cd0d\"",
+       "Size": 5242880,
+       "ChecksumCRC32": "6ojAvA=="
+      },
+      {
+       "PartNumber": 2,
+       "LastModified": "<date>",
+       "ETag": "\"7aea2552dfe7eb84b9443b6fc9ba6e01\"",
+       "Size": 4,
+       "ChecksumCRC32": "fDe0XQ=="
+      }
+     ],
+     "Initiator": {
+      "ID": "<owner>"
+     },
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "StorageClass": "STANDARD",
+     "ChecksumAlgorithm": "CRC32",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "VersionId": "<VersionId#5>",
+     "Location": "https://${b1}.s3.ap-southeast-1.amazonaws.com/c%2Fcrc32.bin",
+     "Bucket": "${b1}",
+     "Key": "c/crc32.bin",
+     "ETag": "\"55b6cc9ad4ea5b66bf973688016d2751-2\"",
+     "ChecksumCRC32": "CbnKGg==",
+     "ChecksumType": "FULL_OBJECT"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 5242884,
+     "ChecksumCRC32": "CbnKGg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ETag": "\"55b6cc9ad4ea5b66bf973688016d2751-2\"",
+     "VersionId": "<VersionId#5>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "IsTruncated": false,
+     "KeyMarker": "",
+     "VersionIdMarker": "",
+     "Versions": [
+      {
+       "ETag": "\"55b6cc9ad4ea5b66bf973688016d2751-2\"",
+       "ChecksumAlgorithm": [
+        "CRC32"
+       ],
+       "ChecksumType": "FULL_OBJECT",
+       "Size": 5242884,
+       "StorageClass": "STANDARD",
+       "Key": "c/crc32.bin",
+       "VersionId": "<VersionId#5>",
+       "IsLatest": true,
+       "LastModified": "<date>",
+       "Owner": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "Name": "${b1}",
+     "Prefix": "c/",
+     "MaxKeys": 1000,
+     "EncodingType": "url"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "VersionId": "<VersionId#1>"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "VersionId": "<VersionId#3>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tag_sets_removed_and_emptied",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchTagSet",
+     "Message": "The TagSet does not exist"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TagSet": [
+      {
+       "Key": "team",
+       "Value": "a"
+      }
+     ]
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchTagSet",
+     "Message": "The TagSet does not exist"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetBucketTagging",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchTagSet",
+     "Message": "The TagSet does not exist"
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "multipart_listing_with_delimiters_and_pages",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "x/1",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "x/2",
+     "UploadId": "<UploadId#2>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "y",
+     "UploadId": "<UploadId#3>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "z/1",
+     "UploadId": "<UploadId#4>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "zz",
+     "UploadId": "<UploadId#5>"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "y",
+     "Delimiter": "/",
+     "NextUploadIdMarker": "<UploadId#3>",
+     "MaxUploads": 2,
+     "IsTruncated": true,
+     "Uploads": [
+      {
+       "UploadId": "<UploadId#3>",
+       "Key": "y",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "CommonPrefixes": [
+      {
+       "Prefix": "x/"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "y",
+     "UploadIdMarker": "<UploadId#3>",
+     "NextKeyMarker": "zz",
+     "Delimiter": "/",
+     "NextUploadIdMarker": "<UploadId#5>",
+     "MaxUploads": 2,
+     "IsTruncated": false,
+     "Uploads": [
+      {
+       "UploadId": "<UploadId#5>",
+       "Key": "zz",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "CommonPrefixes": [
+      {
+       "Prefix": "z/"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "",
+     "Delimiter": "/",
+     "NextUploadIdMarker": "",
+     "MaxUploads": 1,
+     "IsTruncated": true,
+     "CommonPrefixes": [
+      {
+       "Prefix": "x/"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Bucket": "${b1}",
+     "KeyMarker": "",
+     "UploadIdMarker": "",
+     "NextKeyMarker": "zz",
+     "Prefix": "z",
+     "Delimiter": "/",
+     "NextUploadIdMarker": "<UploadId#5>",
+     "MaxUploads": 1000,
+     "IsTruncated": false,
+     "Uploads": [
+      {
+       "UploadId": "<UploadId#5>",
+       "Key": "zz",
+       "Initiated": "<date>",
+       "StorageClass": "STANDARD",
+       "Owner": {
+        "ID": "<owner>"
+       },
+       "Initiator": {
+        "ID": "<owner>"
+       }
+      }
+     ],
+     "CommonPrefixes": [
+      {
+       "Prefix": "z/"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "NotDeviceOwnerError",
+     "Message": "The device with serial number arn:aws:iam::<account>:mfa/x that generated token 123456 is not owned by the authenticated user"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ }
+]
