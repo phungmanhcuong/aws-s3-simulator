@@ -1,0 +1,1842 @@
+[
+ {
+  "name": "put_get_head",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a.txt",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a.txt"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a.txt"
+    }
+   }
+  ]
+ },
+ {
+  "name": "get_missing_key",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "nope.txt"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "nope.txt"
+    }
+   }
+  ]
+ },
+ {
+  "name": "get_missing_bucket",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "x"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "create_twice",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_bucket_not_empty",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a"
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_location",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "content_type_and_metadata",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "doc.json",
+     "Body": {
+      "$bytes": "{\"a\":1}"
+     },
+     "ContentType": "application/json",
+     "Metadata": {
+      "Owner": "ann",
+      "x": "1"
+     },
+     "CacheControl": "max-age=60",
+     "ContentDisposition": "inline"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "doc.json"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "doc.json"
+    }
+   }
+  ]
+ },
+ {
+  "name": "empty_object",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty",
+     "Body": {
+      "$bytes": ""
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "empty"
+    }
+   }
+  ]
+ },
+ {
+  "name": "overwrite",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "one"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "second"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_missing_is_ok",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "never"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "range_reads",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "r",
+     "Body": {
+      "$bytes": "0123456789"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "r",
+     "Range": "bytes=2-5"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "r",
+     "Range": "bytes=-3"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "r",
+     "Range": "bytes=8-"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "r",
+     "Range": "bytes=20-30"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "r",
+     "Range": "bytes=5-100"
+    }
+   }
+  ]
+ },
+ {
+  "name": "conditional_get",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "Body": {
+      "$bytes": "data"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "IfMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "IfMatch": "\"0000\""
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_empty",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_basic",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c/d",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_prefix_delimiter",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "photos/2024/a.jpg",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "photos/2025/b.jpg",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "photos/c.jpg",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "readme",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "photos/",
+     "Delimiter": "/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "photos/2024/"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "Prefix": "zzz"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_paging",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k00",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k01",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k02",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k03",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k04",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k05",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k06",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 3
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 3,
+     "ContinuationToken": "${8.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 3,
+     "ContinuationToken": "${9.NextContinuationToken}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "StartAfter": "k04"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_v1",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": 1
+    }
+   },
+   {
+    "op": "ListObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Marker": "a"
+    }
+   }
+  ]
+ },
+ {
+  "name": "copy_object",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "Body": {
+      "$bytes": "payload"
+     },
+     "Metadata": {
+      "m": "1"
+     },
+     "ContentType": "text/plain"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst2",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "MetadataDirective": "REPLACE",
+     "Metadata": {
+      "n": "2"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst2"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "x",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "missing"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "a"
+       },
+       {
+        "Key": "zz"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "b"
+       }
+      ],
+      "Quiet": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_ok",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big",
+     "ContentType": "application/x-bin"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big",
+     "UploadId": "${1.UploadId}",
+     "PartNumber": 1,
+     "Body": {
+      "$repeat": {
+       "text": "a",
+       "times": 5242880
+      }
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big",
+     "UploadId": "${1.UploadId}",
+     "PartNumber": 2,
+     "Body": {
+      "$bytes": "tail"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       },
+       {
+        "PartNumber": 2,
+        "ETag": "${3.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big",
+     "Range": "bytes=5242878-5242883"
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big",
+     "UploadId": "${1.UploadId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_errors",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "${1.UploadId}",
+     "PartNumber": 1,
+     "Body": {
+      "$bytes": "small"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "${1.UploadId}",
+     "PartNumber": 2,
+     "Body": {
+      "$bytes": "small2"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${2.ETag}"
+       },
+       {
+        "PartNumber": 2,
+        "ETag": "${3.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "${1.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "\"bad\""
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "nope",
+     "PartNumber": 1,
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "${1.UploadId}"
+    }
+   },
+   {
+    "op": "ListMultipartUploads",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketVersioning",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "GetBucketVersioning",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v",
+     "Body": {
+      "$bytes": "one"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v",
+     "Body": {
+      "$bytes": "two"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v",
+     "VersionId": "${4.VersionId}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v",
+     "VersionId": "${8.VersionId}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "v",
+     "VersionId": "doesnotexist"
+    }
+   }
+  ]
+ },
+ {
+  "name": "versioning_suspended",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "s",
+     "Body": {
+      "$bytes": "a"
+     }
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Suspended"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "s",
+     "Body": {
+      "$bytes": "b"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "s",
+     "Body": {
+      "$bytes": "c"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "s"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "unversioned_list_versions",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "p",
+     "VersionId": "null"
+    }
+   }
+  ]
+ },
+ {
+  "name": "object_tagging",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "t",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "Tagging": "a=1&b=two"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "t"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "t",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "z",
+        "Value": "9"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "t"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "t"
+    }
+   },
+   {
+    "op": "DeleteObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "t"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "t"
+    }
+   },
+   {
+    "op": "GetObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing"
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_tagging",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "env",
+        "Value": "test"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketTagging",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "keys_with_odd_characters",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a b+c/ü ñ.txt",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "q?x=1&y",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a b+c/ü ñ.txt"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "EncodingType": "url"
+    }
+   }
+  ]
+ },
+ {
+  "name": "storage_class_and_checksum",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "sc",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "StorageClass": "STANDARD_IA"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "sc"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ck",
+     "Body": {
+      "$bytes": "abc"
+     },
+     "ChecksumAlgorithm": "SHA256"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ck",
+     "ChecksumMode": "ENABLED"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "ck"
+    }
+   }
+  ]
+ },
+ {
+  "name": "invalid_arguments",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "MaxKeys": -1
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "StorageClass": "NOPE"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "ContinuationToken": "garbage"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "On"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "if_none_match_put",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "once",
+     "Body": {
+      "$bytes": "a"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "once",
+     "Body": {
+      "$bytes": "b"
+     },
+     "IfNoneMatch": "*"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "once"
+    }
+   }
+  ]
+ },
+ {
+  "name": "website_redirect_and_expires",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "w",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "WebsiteRedirectLocation": "/other",
+     "ContentEncoding": "gzip",
+     "ContentLanguage": "en"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "w"
+    }
+   }
+  ]
+ }
+]

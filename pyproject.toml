@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aws-s3-simulator"
+version = "0.1.0"
+description = "Amazon S3 in memory for boto3, with the responses and errors of real S3: every behaviour is checked against recordings of the real service"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+dependencies = ["boto3>=1.36"]
+keywords = ["s3", "aws", "boto3", "simulator", "emulator", "testing", "mock"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+compare = ["moto[s3]>=5"]
+
+[project.urls]
+Repository = "https://github.com/phungmanhcuong/aws-s3-simulator"
+
+[tool.setuptools.packages.find]
+include = ["s3_simulator*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I"]
+ignore = ["E731", "E741"]

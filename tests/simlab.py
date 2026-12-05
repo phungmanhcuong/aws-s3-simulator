@@ -1,0 +1,225 @@
+"""Scenario runner, recorder, masker and scorer shared by the service simulators.
+
+A scenario is data: {"name", "service", "resources": {"b1": "bucket"}, "steps": [{"op": "PutObject", "params": {...}}]}.
+Placeholders in params: "${b1}" (a resource name), "${3.UploadId}" (a value from step 3's response, 0-based),
+{"$bytes": "text"}, {"$repeat": {"text": "ab", "times": 1000}}. A step may be {"sleep": seconds} or
+{"advance": seconds} (simulated clock; real targets sleep).
+"""
+from __future__ import annotations
+
+import base64
+import datetime
+import hashlib
+import json
+import re
+import time
+import uuid
+from pathlib import Path
+
+import botocore.exceptions
+from botocore import xform_name
+
+REGION = "ap-southeast-1"
+PREFIX = "simtest-"
+ALLOWED = {
+    "s3": {"CreateBucket", "DeleteBucket", "HeadBucket", "GetBucketLocation", "PutObject", "GetObject", "HeadObject",
+           "DeleteObject", "DeleteObjects", "CopyObject", "ListObjectsV2", "ListObjects", "CreateMultipartUpload",
+           "UploadPart", "CompleteMultipartUpload", "AbortMultipartUpload", "ListParts", "ListMultipartUploads",
+           "PutBucketVersioning", "GetBucketVersioning", "ListObjectVersions", "PutObjectTagging", "GetObjectTagging",
+           "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging"},
+}
+NAME_PARAMS = {"s3": ("Bucket",)}
+
+
+class NotAllowed(Exception):
+    pass
+
+
+def _resolve(value, names: dict, results: list):
+    if isinstance(value, str):
+        def sub(m):
+            key = m.group(1)
+            if key in names:
+                return names[key]
+            idx, _, path = key.partition(".")
+            cur = results[int(idx)]
+            for part in path.split("."):
+                cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+            return cur if isinstance(cur, str) else json.dumps(cur)
+        whole = re.fullmatch(r"\$\{([^}]+)\}", value)
+        if whole and whole.group(1) not in names:          # keep the type of a referenced value
+            idx, _, path = whole.group(1).partition(".")
+            cur = results[int(idx)]
+            for part in path.split("."):
+                cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+            return cur
+        return re.sub(r"\$\{([^}]+)\}", sub, value)
+    if isinstance(value, dict):
+        if set(value) == {"$bytes"}:
+            return value["$bytes"].encode()
+        if set(value) == {"$repeat"}:
+            return (value["$repeat"]["text"] * value["$repeat"]["times"]).encode()
+        if set(value) == {"$b64"}:
+            return base64.b64decode(value["$b64"])
+        return {k: _resolve(v, names, results) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_resolve(v, names, results) for v in value]
+    return value
+
+
+def _plain(value):
+    """A response as JSON data: dates and bodies in a form that can be compared."""
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(v) for v in value]
+    if isinstance(value, (datetime.datetime, datetime.date)):
+        return "<date>"
+    if hasattr(value, "read"):
+        value = value.read()
+    if isinstance(value, (bytes, bytearray)):
+        out = {"$len": len(value), "$md5": hashlib.md5(value).hexdigest()}
+        if len(value) <= 200:
+            try:
+                out["$text"] = bytes(value).decode()
+            except UnicodeDecodeError:
+                pass
+        return out
+    return value
+
+
+def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = "") -> dict:
+    """Run a scenario on a client; returns {"name", "steps": [{"op", "ok", "response"} | {"op", "error"}]} unmasked
+    plus the names used. `real`: sleeps really and the calls are checked against the allow-list."""
+    service = scenario["service"]
+    run_id = run_id or uuid.uuid4().hex[:10]
+    names = {k: f"{PREFIX}{run_id}-{k}".lower() for k in scenario.get("resources", {})}
+    results, steps = [], []
+    for step in scenario["steps"]:
+        if "sleep" in step or "advance" in step:
+            secs = float(step.get("sleep", step.get("advance")))
+            if real or clock is None or "sleep" in step and clock is None:
+                time.sleep(secs)
+            else:
+                clock.advance(secs)
+            results.append({})
+            steps.append({"wait": secs})
+            continue
+        op = step["op"]
+        if op not in ALLOWED[service]:
+            raise NotAllowed(f"{service}.{op} is not on the allow-list")
+        params = _resolve(step.get("params", {}), names, results)
+        for key in NAME_PARAMS[service]:
+            if key in params and params[key] not in names.values() and not str(params[key]).startswith(PREFIX):
+                raise NotAllowed(f"{op}: {key}={params[key]!r} is not a resource of this scenario")
+        if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params:
+            params["CreateBucketConfiguration"] = {"LocationConstraint": REGION}
+        try:
+            resp = getattr(client, xform_name(op))(**params)
+            meta = resp.pop("ResponseMetadata", {})
+            plain = _plain(resp)
+            results.append(plain)
+            steps.append({"op": op, "ok": True, "status": meta.get("HTTPStatusCode"), "response": plain})
+        except botocore.exceptions.ClientError as e:
+            err = e.response.get("Error", {})
+            results.append({})
+            steps.append({"op": op, "ok": False, "status": e.response.get("ResponseMetadata", {}).get("HTTPStatusCode"),
+                          "error": {"Code": err.get("Code"), "Message": err.get("Message")}})
+        except (botocore.exceptions.ParamValidationError, botocore.exceptions.BotoCoreError) as e:
+            results.append({})
+            steps.append({"op": op, "ok": False, "status": None,
+                          "error": {"Code": type(e).__name__, "Message": str(e)[:300]}})
+        except Exception as e:  # noqa: BLE001  (an emulator that crashes is a result, not a reason to stop)
+            if real:
+                raise
+            results.append({})
+            steps.append({"op": op, "ok": False, "status": None,
+                          "error": {"Code": f"<crash:{type(e).__name__}>", "Message": str(e)[:200]}})
+    return {"name": scenario["name"], "service": service, "names": names, "steps": steps}
+
+
+# ------------------------------------------------------------------------------------------------- masking
+SYMBOLS = ("VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
+           "NextUploadIdMarker", "UploadIdMarker", "VersionIdMarker", "SourceVersionId", "CopySourceVersionId",
+           "DeleteMarkerVersionId")
+OWNER = ("ID", "DisplayName")
+ACCOUNT = re.compile(r"\b\d{12}\b")
+
+
+def mask(record: dict) -> dict:
+    """Names back to placeholders, opaque ids numbered by first appearance, owners and account ids hidden."""
+    names = {v: "${" + k + "}" for k, v in record["names"].items()}
+    seen: dict = {}
+
+    def text(s: str) -> str:
+        for real_name, ph in names.items():
+            s = s.replace(real_name, ph)
+        s = re.sub(PREFIX + r"[0-9a-f]{10}-", PREFIX + "<run>-", s)
+        return ACCOUNT.sub("<account>", s)
+
+    def walk(v, key=None, parent=None):
+        if isinstance(v, dict):
+            return {k: walk(x, k, key) for k, x in v.items()}
+        if isinstance(v, list):
+            return [walk(x, key, parent) for x in v]
+        if isinstance(v, str):
+            if key in SYMBOLS and v not in ("null", ""):
+                seen.setdefault((key.replace("Next", "").replace("Marker", "").replace("Source", "")
+                                 .replace("Copy", "").replace("Continuation", "C").replace("DeleteMarker", ""), v), len(seen) + 1)
+                k2 = key.replace("Next", "").replace("Marker", "").replace("Source", "").replace("Copy", "") \
+                    .replace("Continuation", "C").replace("DeleteMarker", "")
+                return f"<{k2}#{seen[(k2, v)]}>"
+            if key in OWNER and parent in ("Owner", "Initiator"):
+                return "<owner>"
+            return text(v)
+        return v
+
+    steps = []
+    for s in record["steps"]:
+        s = dict(s)
+        if "response" in s:
+            s["response"] = walk(s["response"])
+        if "error" in s:
+            s["error"] = {"Code": s["error"].get("Code"), "Message": text(s["error"].get("Message") or "")}
+        steps.append(s)
+    return {"name": record["name"], "service": record["service"], "steps": steps}
+
+
+# ------------------------------------------------------------------------------------------------- scoring
+def _keys(v, prefix="") -> set:
+    if isinstance(v, dict):
+        out = set()
+        for k, x in v.items():
+            out.add(prefix + k)
+            out |= _keys(x, prefix + k + ".")
+        return out
+    if isinstance(v, list):
+        out = set()
+        for x in v:
+            out |= _keys(x, prefix + "[].")
+        return out
+    return set()
+
+
+def compare(real: dict, other: dict) -> dict:
+    """Per step: outcome (ok, or the same error code and HTTP status), keys (same response keys), values (equal after
+    masking), message (same error message). A scenario agrees when every step agrees on outcome, keys and values."""
+    rows = []
+    for a, b in zip(real["steps"], other["steps"]):
+        if "wait" in a:
+            continue
+        outcome = a["ok"] == b.get("ok") and (a["ok"] or (a["error"]["Code"] == b.get("error", {}).get("Code")
+                                                        and a.get("status") == b.get("status")))
+        keys = outcome and (not a["ok"] or _keys(a["response"]) == _keys(b.get("response", {})))
+        values = keys and (not a["ok"] or a["response"] == b.get("response"))
+        message = outcome and (a["ok"] or a["error"]["Message"] == b.get("error", {}).get("Message"))
+        rows.append({"op": a["op"], "outcome": bool(outcome), "keys": bool(keys), "values": bool(values),
+                     "message": bool(message)})
+    if len(real["steps"]) != len(other["steps"]):
+        rows.append({"op": "<length>", "outcome": False, "keys": False, "values": False, "message": False})
+    return {"name": real["name"], "steps": rows, "agrees": all(r["values"] for r in rows)}
+
+
+def load(path: Path) -> list:
+    data = json.loads(Path(path).read_text())
+    return data if isinstance(data, list) else [data]
