@@ -34,7 +34,7 @@ Any other operation raises `NotSimulated`.
 |---|---|
 | Versioning | never enabled, Enabled, Suspended; the `null` version; delete markers; deleting versions and markers |
 | Conditional requests | `IfMatch`, `IfNoneMatch` on get and head; `IfNoneMatch="*"` on put; `CopySourceIfMatch`, `CopySourceIfNoneMatch` |
-| Ranges | `bytes=a-b`, `bytes=a-`, `bytes=-n`, with real S3's rules for ranges it ignores |
+| Ranges and parts | `bytes=a-b`, `bytes=a-`, `bytes=-n`, with real S3's rules for ranges it ignores; `PartNumber` on get and head, for multipart and ordinary objects |
 | Checksums | CRC32 (the SDK default), SHA1, SHA256, CRC64NVME for multipart objects; wrong and malformed values rejected |
 | Content-MD5 | wrong and malformed values rejected |
 | Metadata and headers | keys lower-cased, values trimmed, the 2 KB limit, `Cache-Control` and the other content headers, `Response*` overrides |

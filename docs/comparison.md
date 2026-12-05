@@ -17,12 +17,12 @@ those corrections. What it scored on a file before seeing it is given under each
 
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real S3 | 111 of 111 | 0 of 111 | 0 of 111 |
-| Calls with the same outcome | 100.0% | 93.4% | 89.4% |
-| Calls with the same fields | 100.0% | 25.3% | 33.5% |
-| Calls with the same values | 100.0% | 24.6% | 33.0% |
-| Calls with the same outcome and error message | 99.7% | 92.4% | 89.4% |
-| Calls compared | 1007 | 1007 | 1007 |
+| Scenarios that agree with real S3 | 150 of 151 | 0 of 151 | 5 of 151 |
+| Calls with the same outcome | 99.9% | 89.8% | 86.3% |
+| Calls with the same fields | 99.9% | 29.1% | 38.1% |
+| Calls with the same values | 99.9% | 28.6% | 37.7% |
+| Calls with the same outcome and error message | 99.2% | 88.3% | 86.2% |
+| Calls compared | 1430 | 1430 | 1430 |
 
 > [!NOTE]
 > moto and LocalStack cover far more of AWS than this project. Most of their differences here are response
@@ -68,6 +68,19 @@ First run of the simulator on this file, before any fix (code `aaf7e3a`): 18 of 
 | Same values | 100.0% | 32.5% | 41.7% |
 
 First run of the simulator on this file, before any fix (code `aaf7e3a`): 19 of 40 scenarios, outcome 93.9%, values 85.4%.
+
+### Round 2b: errors and validation order
+
+40 scenarios, 423 calls (`tests/fixtures/scenarios/gemini_r2b.json`).
+
+| | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
+|---|---|---|---|
+| Scenarios that agree | 39 of 40 | 0 of 40 | 5 of 40 |
+| Same outcome | 99.8% | 81.1% | 79.0% |
+| Same fields | 99.8% | 38.1% | 49.2% |
+| Same values | 99.8% | 38.1% | 48.9% |
+
+First run of the simulator on this file, before any fix (code `dfec435`): 24 of 40 scenarios, outcome 89.8%, values 87.5%.
 
 ## Reproduce
 

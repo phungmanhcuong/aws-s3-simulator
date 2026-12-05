@@ -80,6 +80,33 @@
      "message": 0.8517
     }
    }
+  },
+  "gemini_r2b.json": {
+   "scenarios": 40,
+   "steps": 423,
+   "targets": {
+    "sim": {
+     "agree": 39,
+     "outcome": 0.9976,
+     "keys": 0.9976,
+     "values": 0.9976,
+     "message": 0.9811
+    },
+    "moto": {
+     "agree": 0,
+     "outcome": 0.8109,
+     "keys": 0.3806,
+     "values": 0.3806,
+     "message": 0.7872
+    },
+    "localstack": {
+     "agree": 5,
+     "outcome": 0.7896,
+     "keys": 0.4917,
+     "values": 0.4894,
+     "message": 0.7872
+    }
+   }
   }
  },
  "first_runs": {
@@ -99,6 +126,15 @@
     "outcome": 0.939,
     "keys": 0.916,
     "values": 0.854
+   }
+  },
+  "gemini_r2b.json": {
+   "code": "dfec435",
+   "sim": {
+    "agree": 24,
+    "outcome": 0.898,
+    "keys": 0.896,
+    "values": 0.875
    }
   }
  }

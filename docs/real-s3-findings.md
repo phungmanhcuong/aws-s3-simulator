@@ -52,6 +52,26 @@ engine, written from general knowledge of S3, got wrong. Each is now a recorded 
 | `AbortMultipartUpload` on an upload that was aborted or completed | 204 again |
 | a multipart object's checksum | `ChecksumCRC64NVME`, type `FULL_OBJECT`; in listings `ChecksumAlgorithm` is `["CRC64NVME"]` |
 
+## Parts, limits and validation order (round 2)
+
+| Request | Real S3 |
+|---|---|
+| `GetObject` / `HeadObject` with `PartNumber=1` on an object that was not uploaded in parts | 206 with the whole object and `ContentRange`; 200 for an empty object; no `PartsCount` |
+| `PartNumber` beyond the last part | 416 `InvalidPartNumber` |
+| `PartNumber` together with `Range` | 400 `InvalidRequest` |
+| `PartNumber` of 0 on a key that does not exist | 400 `InvalidArgument`: the argument is checked before the key |
+| `ListObjectVersions` with `VersionIdMarker` alone on a bucket that does not exist | 400 `InvalidArgument`, not `NoSuchBucket` |
+| `MaxParts` / `MaxUploads` of 0 | an empty page with `IsTruncated` false |
+| `MaxParts` / `MaxUploads` above 1000 | answered as 1000 |
+| `MaxParts` / `MaxUploads` negative, or above 2147483647 | 400 `InvalidArgument`, with two different messages |
+| `ListMultipartUploads` with `UploadIdMarker` and no `KeyMarker` | the marker is ignored and echoed as empty |
+| `CompleteMultipartUpload` naming a small part followed by a part that was never uploaded | 400 `EntityTooSmall`: parts are checked in order |
+| `AbortMultipartUpload` with a valid upload id and another key | 404 `NoSuchUpload` |
+| `CopySource` of `bucket` or `bucket/` / of `//bucket/key` | 400 `InvalidArgument`: "Invalid copy source object key" / "Invalid copy source bucket name" |
+| `MetadataDirective` or `TaggingDirective` with an unknown value | 400 `InvalidArgument` |
+| `CopyObject` from a malformed source version id | 400 `InvalidRequest` "Invalid Request" (`GetObject` says `InvalidArgument`) |
+| `PutBucketVersioning` without `Status` / with `MFADelete=Enabled` and no device | 400 `IllegalVersioningConfigurationException` / 403 `AccessDenied` |
+
 ## Deleting and tagging
 
 | Request | Real S3 |

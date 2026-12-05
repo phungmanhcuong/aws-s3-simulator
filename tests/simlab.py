@@ -188,7 +188,7 @@ def mask(record: dict) -> dict:
 
     def walk(v, key=None, parent=None):
         if isinstance(v, dict):
-            return {k: walk(x, k, key) for k, x in v.items()}
+            return {text(k): walk(x, k, key) for k, x in v.items()}
         if isinstance(v, list):
             return [walk(x, key, parent) for x in v]
         if isinstance(v, str):

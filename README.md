@@ -109,9 +109,9 @@ The same scenarios, run on real S3 and on each emulator ([method and every numbe
 <!-- scores -->
 | | aws-s3-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real S3 | 111 of 111 | 0 of 111 | 0 of 111 |
-| Calls with the same outcome (success, or the same error) | 100.0% | 93.4% | 89.4% |
-| Calls with the same response fields and values | 100.0% | 24.6% | 33.0% |
+| Scenarios that agree with real S3 | 150 of 151 | 0 of 151 | 5 of 151 |
+| Calls with the same outcome (success, or the same error) | 99.9% | 89.8% | 86.3% |
+| Calls with the same response fields and values | 99.9% | 28.6% | 37.7% |
 <!-- /scores -->
 
 > [!NOTE]

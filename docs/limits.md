@@ -5,7 +5,7 @@
 Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: bucket policies and ACLs,
 encryption settings and customer keys, lifecycle, replication, notifications, website and CORS configuration, Object
 Lock and legal holds, Select, inventory, analytics, access points, presigned URLs, `GetObjectAttributes`,
-`UploadPartCopy`, `RestoreObject`, `GetObject` with `PartNumber`.
+`UploadPartCopy`, `RestoreObject`, and `PutBucketVersioning` with an MFA device.
 
 ## Simulated with a difference
 
