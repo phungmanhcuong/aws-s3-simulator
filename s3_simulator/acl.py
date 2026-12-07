@@ -13,6 +13,7 @@ CANNED = ("private", "public-read", "public-read-write", "authenticated-read", "
           "bucket-owner-full-control", "log-delivery-write")
 PUBLIC = ("public-read", "public-read-write", "authenticated-read")
 GROUP = "http://acs.amazonaws.com/groups/"
+EC2_READER = "6aa5a366c34c1cbe25dc49211496e913e0351eb0e8c37aa3477e40942ec6b97c"
 GRANT_PARAMS = ("GrantFullControl", "GrantRead", "GrantReadACP", "GrantWrite", "GrantWriteACP", "AccessControlPolicy")
 RESERVED_SUFFIX = ("-s3alias", "--ol-s3", ".mrap", "--table-s3")
 NOT_SUPPORTED = ("AccessControlListNotSupported", "The bucket does not allow ACLs")
@@ -35,7 +36,10 @@ def grants(acl: str) -> list:
     extra = {"public-read": [group("global/AllUsers", "READ")],
              "public-read-write": [group("global/AllUsers", "READ"), group("global/AllUsers", "WRITE")],
              "authenticated-read": [group("global/AuthenticatedUsers", "READ")],
-             "log-delivery-write": [group("s3/LogDelivery", "WRITE"), group("s3/LogDelivery", "READ_ACP")]}
+             "log-delivery-write": [group("s3/LogDelivery", "WRITE"), group("s3/LogDelivery", "READ_ACP")],
+             # the EC2 service account reads the object (its canonical id; recorded as a second CanonicalUser grant)
+             "aws-exec-read": [{"Grantee": {"ID": EC2_READER, "Type": "CanonicalUser"}, "Permission": "READ"}],
+             "bucket-owner-read": []}
     return [owner] + extra.get(acl, [])
 
 
@@ -67,6 +71,8 @@ class Acls:
         return rules[0]["ObjectOwnership"]
 
     def _blocks_public_acls(self, b) -> bool:
+        if b.__dict__.get("_access_deleted") and not b.__dict__.get("_conf", {}).get("access"):
+            return False                                  # no public access block configuration at all
         return bool(self._conf(b, "access", {"BlockPublicAcls": True}).get("BlockPublicAcls"))
 
     def _public_denied(self, action: str, resource: str):
@@ -109,6 +115,11 @@ class Acls:
                 urllib.parse.unquote(str(source).lstrip("/")).split("/", 1)[0]
             self._check_expected_owner({"Bucket": bucket, "ExpectedBucketOwner": p["ExpectedSourceBucketOwner"]}, head)
         owner = p.get("ExpectedBucketOwner")
+        if owner is not None and not re.fullmatch(r"\d{12}", str(owner)) and head and p.get("Bucket") in self.buckets:
+            raise _err(400, "400", "Bad Request")                 # HEAD: no body, the status is the code (recorded)
+        if owner is not None and not re.fullmatch(r"\d{12}", str(owner)) and p.get("_listing"):
+            raise _err(400, "InvalidBucketOwnerAWSAccountID", "The value of the expected bucket owner parameter must be "
+                                                              f"an AWS Account ID... [{owner}]")   # before the bucket
         if owner is None or p.get("Bucket") not in self.buckets:
             return
         if not re.fullmatch(r"\d{12}", str(owner)):
@@ -118,9 +129,21 @@ class Acls:
             raise _err(403, "403", "Forbidden") if head else _err(403, "AccessDenied", "Access Denied")
 
     # ----------------------------------------------------------------------------------------- operations
+    def _shown(self, b, stored) -> list:
+        """ACLs are off under BucketOwnerEnforced: the owner has full control, whatever was granted before; with
+        IgnorePublicAcls the public grants are not shown (both recorded)."""
+        if self._ownership(b) == "BucketOwnerEnforced":
+            return grants("private")
+        shown = stored or grants("private")
+        if not b.__dict__.get("_access_deleted") or b.__dict__.get("_conf", {}).get("access"):
+            if self._conf(b, "access", {"IgnorePublicAcls": True}).get("IgnorePublicAcls"):
+                shown = [g for g in shown if g["Grantee"].get("URI", "").rsplit("/", 1)[-1] not in
+                         ("AllUsers", "AuthenticatedUsers")]
+        return shown
+
     def op_GetBucketAcl(self, p, request):
         b = self._bucket(p)
-        return 200, {"Owner": {"ID": _owner()}, "Grants": b.__dict__.get("_grants") or grants("private")}
+        return 200, {"Owner": {"ID": _owner()}, "Grants": self._shown(b, b.__dict__.get("_grants"))}
 
     def op_PutBucketAcl(self, p, request):
         b = self._bucket(p)
@@ -130,7 +153,7 @@ class Acls:
     def op_GetObjectAcl(self, p, request):
         b = self._bucket(p)
         v = self._find(b, p["Key"], p.get("VersionId"))
-        return 200, {"Owner": {"ID": _owner()}, "Grants": v.__dict__.get("_grants") or grants("private")}
+        return 200, {"Owner": {"ID": _owner()}, "Grants": self._shown(b, v.__dict__.get("_grants"))}
 
     def op_PutObjectAcl(self, p, request):
         b = self._bucket(p)
@@ -147,19 +170,25 @@ class Acls:
         if limit is not None and not 1 <= limit <= 10000:
             raise _err(400, "InvalidArgument", "Argument max-buckets must be an integer between 1 and 10000")
         prefix = p.get("Prefix") or ""
-        names = sorted(n for n, b in self.buckets.items() if n.startswith(prefix)
-                       and (p.get("BucketRegion") is None or b.region == p["BucketRegion"]))
+        every = sorted(n for n in self.buckets if n.startswith(prefix))
         token = p.get("ContinuationToken")
         if token:
-            after = base64.urlsafe_b64decode(token.encode()).decode()
-            names = [n for n in names if n > after]
-        more = limit is not None and len(names) > limit
-        names = names[:limit] if limit is not None else names
+            try:
+                assert token.startswith("sim")
+                after = base64.urlsafe_b64decode(token[3:].encode()).decode().split("\x00")[0]
+            except Exception:  # noqa: BLE001
+                raise _err(400, "InvalidArgument", "The continuation token provided is incorrect") from None
+            every = [n for n in every if n > after]
+        page = every[:limit] if limit is not None else every
+        more = limit is not None and len(every) > limit           # counted before the region filter (recorded)
+        names = [n for n in page if p.get("BucketRegion") is None or self.buckets[n].region == p["BucketRegion"]]
         out = {"Buckets": [{"Name": n, "CreationDate": self.buckets[n].__dict__.get("_created") or self.clock(),
                             "BucketRegion": self.buckets[n].region, "BucketArn": f"arn:aws:s3:::{n}"} for n in names],
                "Owner": {"ID": _owner()}}
-        if more:
-            out["ContinuationToken"] = base64.urlsafe_b64encode(names[-1].encode()).decode()
+        if more:                                   # a new opaque token every time, as on S3
+            self.__dict__["_token_n"] = self.__dict__.get("_token_n", 0) + 1
+            out["ContinuationToken"] = "sim" + base64.urlsafe_b64encode(
+                f"{page[-1]}\x00{self._token_n}".encode()).decode()
         if p.get("Prefix") is not None:
             out["Prefix"] = p["Prefix"]
         return 200, out

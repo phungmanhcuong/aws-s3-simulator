@@ -1,0 +1,3547 @@
+[
+ {
+  "name": "ownership_toggle_preserves_object_acl",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Toggling BucketOwnerEnforced on and off hides/disables existing object ACLs during enforcement and reveals whether S3 preserves or wipes the stored public-read grant.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "public-read",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "ownership_enforced_blocks_nonprivate_bucket_acl",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Switching to BucketOwnerEnforced fails with InvalidBucketAclWithObjectOwnership while any non-private bucket ACL (public-read, authenticated-read, log-delivery-write) is set, and succeeds once reset to private.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "authenticated-read"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "log-delivery-write"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "ownership_delete_reverts_to_object_writer_with_bpa",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteBucketOwnershipControls returns OwnershipControlsNotFoundError on subsequent Get and re-enables non-public ACLs (private, log-delivery-write) while default BPA still rejects public-read with AccessDenied.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "ACL": "private",
+     "Body": {
+      "$bytes": "ok"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "ACL": "public-read",
+     "Body": {
+      "$bytes": "no"
+     }
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "log-delivery-write"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerPreferred"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "bpa_vs_ownership_error_precedence",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Tests BPA vs BucketOwnerEnforced error precedence across PutObject, PutObjectAcl, PutBucketAcl, and CreateMultipartUpload, and verifies IgnorePublicAcls=true still allows storing and reading public-read via GetObjectAcl when BlockPublicAcls=false.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "base",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "o1",
+     "ACL": "public-read",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "o2",
+     "ACL": "private",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "o3",
+     "ACL": "bucket-owner-full-control",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "base",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "base",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "base",
+     "ACL": "bucket-owner-full-control"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp1",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp2",
+     "ACL": "bucket-owner-full-control"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp2",
+     "UploadId": "${11.UploadId}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutPublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}",
+     "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": false,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "pub",
+     "ACL": "public-read",
+     "Body": {
+      "$bytes": "p"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "pub"
+    }
+   }
+  ]
+ },
+ {
+  "name": "create_bucket_with_ownership_and_acl_edges",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "CreateBucket with public-read and default ownership fails without creating the bucket, default ownership + private succeeds, and explicit BucketOwnerPreferred still gets default BPA blocking later public ACLs.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}",
+     "ObjectOwnership": "BucketOwnerPreferred",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}",
+     "ObjectOwnership": "BucketOwnerPreferred",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "GetPublicAccessBlock",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b2}",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b2}",
+     "ACL": "private"
+    }
+   }
+  ]
+ },
+ {
+  "name": "canned_acl_cross_resource_ignored_values",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Object-only canned ACLs (bucket-owner-read, bucket-owner-full-control) on a bucket and bucket-only log-delivery-write on an object are silently ignored/treated as private by real S3 rather than failing or adding bogus grants.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "bucket-owner-full-control"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "bucket-owner-read"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "aws-exec-read"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "ACL": "log-delivery-write",
+     "Body": {
+      "$bytes": "a"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1",
+     "ACL": "log-delivery-write"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k1"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "ACL": "aws-exec-read",
+     "Body": {
+      "$bytes": "b"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "acl_on_object_versions_and_delete_markers",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "ACLs are stored per object version independently, and GetObjectAcl/PutObjectAcl against a delete marker VersionId return 405 MethodNotAllowed while older versions remain readable.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "public-read",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "private",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}",
+     "ACL": "authenticated-read"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${5.VersionId}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${11.VersionId}"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${11.VersionId}",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "acl_on_copy_object_and_cross_bucket_ownership",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "CopyObject (including in-place MetadataDirective REPLACE) resets destination ACL to private rather than inheriting source ACL, and cross-bucket copy into BucketOwnerEnforced allows no-ACL and bucket-owner-full-control but rejects public-read.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "ACL": "public-read",
+     "Body": {
+      "$bytes": "data"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst1",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst1"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst2",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "ACL": "authenticated-read"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dst2"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "MetadataDirective": "REPLACE",
+     "Metadata": {
+      "touch": "1"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst3",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "dst2"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst4",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "dst2"
+     },
+     "ACL": "bucket-owner-full-control"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst5",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "dst2"
+     },
+     "ACL": "public-read"
+    }
+   }
+  ]
+ },
+ {
+  "name": "acl_on_multipart_upload_and_ownership_switch",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "CreateMultipartUpload ACL must persist after CompleteMultipartUpload, and switching ownership to BucketOwnerEnforced mid-upload tests whether completion fails or strips/retains the initiated ACL.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp1",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp1",
+     "PartNumber": 1,
+     "UploadId": "${3.UploadId}",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp1",
+     "UploadId": "${3.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${4.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp1"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp2",
+     "ACL": "authenticated-read"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp2",
+     "PartNumber": 1,
+     "UploadId": "${7.UploadId}",
+     "Body": {
+      "$bytes": "world"
+     }
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "BucketOwnerEnforced"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp2",
+     "UploadId": "${7.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${8.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp2"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "acl_with_versioning_suspended_null_version",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Suspending versioning creates a null version with its own ACL addressable via VersionId='null' without affecting earlier versioned ACLs.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}",
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeletePublicAccessBlock",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "public-read",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Suspended"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "authenticated-read",
+     "Body": {
+      "$bytes": "vnull"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "null"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "null",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "VersionId": "${4.VersionId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "presign_get_versions_and_response_overrides",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Presigned GetObject with VersionId + response-* overrides returns the pinned version with overridden Content-Type, while a delete marker yields 404 without VersionId and 405 with the delete marker VersionId.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "doc.bin",
+     "ContentType": "application/octet-stream",
+     "Body": {
+      "$bytes": "version-one"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "doc.bin",
+     "ContentType": "text/plain",
+     "Body": {
+      "$bytes": "version-two"
+     }
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "doc.bin",
+      "VersionId": "${2.VersionId}",
+      "ResponseContentType": "text/csv; charset=utf-8",
+      "ResponseContentDisposition": "attachment; filename=\"v1.csv\"",
+      "ResponseCacheControl": "no-store",
+      "ResponseContentLanguage": "en-US"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${4.url}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "doc.bin"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "doc.bin"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${7.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "doc.bin",
+      "VersionId": "${2.VersionId}"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${9.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "doc.bin",
+      "VersionId": "${6.VersionId}"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${11.url}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "presign_put_then_conditional_get_and_overwrite",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Object uploaded via presigned PUT honors unsigned If-None-Match (304) and If-Match (412/200) on a reusable presigned GET before and after a conditional SDK overwrite.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "presign": {
+     "op": "PutObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "item.txt",
+      "ContentType": "text/plain"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${1.url}",
+     "body": "alpha",
+     "headers": {
+      "Content-Type": "text/plain"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "item.txt"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "item.txt"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${4.url}",
+     "headers": {
+      "If-None-Match": "${3.ETag}"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${4.url}",
+     "headers": {
+      "If-Match": "\"00000000000000000000000000000000\""
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${4.url}",
+     "headers": {
+      "If-Match": "${3.ETag}"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "item.txt",
+     "IfNoneMatch": "*",
+     "Body": {
+      "$bytes": "blocked"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "item.txt",
+     "IfMatch": "${3.ETag}",
+     "Body": {
+      "$bytes": "beta"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${4.url}",
+     "headers": {
+      "If-None-Match": "${3.ETag}"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${4.url}",
+     "headers": {
+      "If-Match": "${3.ETag}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "presign_put_conditional_headers_signed",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Presigned PutObject signing IfNoneMatch='*' or IfMatch=<etag> enforces both SigV4 header presence (403 if omitted) and S3 conditional write semantics (412 on second PUT).",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "presign": {
+     "op": "PutObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "lock.txt",
+      "IfNoneMatch": "*"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${1.url}",
+     "body": "first",
+     "headers": {
+      "If-None-Match": "*"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${1.url}",
+     "body": "second",
+     "headers": {
+      "If-None-Match": "*"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${1.url}",
+     "body": "missing-hdr"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "lock.txt"
+    }
+   },
+   {
+    "presign": {
+     "op": "PutObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "lock.txt",
+      "IfMatch": "${5.ETag}"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${6.url}",
+     "body": "updated",
+     "headers": {
+      "If-Match": "${5.ETag}"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${6.url}",
+     "body": "stale",
+     "headers": {
+      "If-Match": "${5.ETag}"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "lock.txt"
+    }
+   }
+  ]
+ },
+ {
+  "name": "presign_put_signed_headers_mismatch_and_kms",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Presigned PutObject with ContentType, Metadata, and aws:kms rejects wrong or missing signed headers with 403 SignatureDoesNotMatch and persists metadata and KMS key when headers match.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "presign": {
+     "op": "PutObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "cfg.json",
+      "ContentType": "application/json",
+      "Metadata": {
+       "env": "prod"
+      },
+      "ServerSideEncryption": "aws:kms"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${1.url}",
+     "body": "{\"a\":1}",
+     "headers": {
+      "Content-Type": "text/plain",
+      "x-amz-meta-env": "prod",
+      "x-amz-server-side-encryption": "aws:kms"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${1.url}",
+     "body": "{\"a\":1}",
+     "headers": {
+      "Content-Type": "application/json",
+      "x-amz-server-side-encryption": "aws:kms"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${1.url}",
+     "body": "{\"a\":1}",
+     "headers": {
+      "Content-Type": "application/json",
+      "x-amz-meta-env": "prod",
+      "x-amz-server-side-encryption": "aws:kms"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "cfg.json"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "cfg.json"
+    }
+   }
+  ]
+ },
+ {
+  "name": "presign_head_and_delete_versions_and_conditional",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Presigned HeadObject supports VersionId and If-None-Match (304) and empty-body 404 on missing keys, while presigned DeleteObject permanently deletes a VersionId without inserting a delete marker.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "short"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "much-longer-v2"
+     }
+    }
+   },
+   {
+    "presign": {
+     "op": "HeadObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "k",
+      "VersionId": "${2.VersionId}"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "HEAD",
+     "url": "${4.url}"
+    }
+   },
+   {
+    "http": {
+     "method": "HEAD",
+     "url": "${4.url}",
+     "headers": {
+      "If-None-Match": "${2.ETag}"
+     }
+    }
+   },
+   {
+    "presign": {
+     "op": "HeadObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "missing"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "HEAD",
+     "url": "${7.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "DeleteObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "k",
+      "VersionId": "${2.VersionId}"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "DELETE",
+     "url": "${9.url}"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "presign": {
+     "op": "DeleteObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "DELETE",
+     "url": "${12.url}"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "presign_get_range_and_special_key_encoding",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Presigned GetObject with spaces, plus, percent, and parens in key must verify SigV4 canonical URI encoding, serve 206/416 byte ranges, and reject a mismatched signed Range header with 403.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dir/a b+c%20(1).txt",
+     "Body": {
+      "$bytes": "0123456789abcdef"
+     }
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "dir/a b+c%20(1).txt"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${2.url}"
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${2.url}",
+     "headers": {
+      "Range": "bytes=4-9"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${2.url}",
+     "headers": {
+      "Range": "bytes=-4"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${2.url}",
+     "headers": {
+      "Range": "bytes=100-200"
+     }
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "dir/a b+c%20(1).txt",
+      "Range": "bytes=0-3"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${7.url}",
+     "headers": {
+      "Range": "bytes=0-3"
+     }
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${7.url}",
+     "headers": {
+      "Range": "bytes=4-7"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "presign_method_mismatch_and_expiry_bounds",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "HTTP method mismatches (including HEAD on a GET presigned URL and GET on a PUT URL) return 403 SignatureDoesNotMatch, and out-of-range X-Amz-Expires (-1 or 604801) return 400 AuthorizationQueryParametersError.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "secret"
+     }
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${2.url}",
+     "body": "overwrite"
+    }
+   },
+   {
+    "http": {
+     "method": "DELETE",
+     "url": "${2.url}"
+    }
+   },
+   {
+    "http": {
+     "method": "HEAD",
+     "url": "${2.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "PutObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${6.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "expires": -1
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${8.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "k"
+     },
+     "expires": 604801
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${10.url}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_buckets_all_params_and_cross_region_filter",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b10": "bucket",
+   "b11": "bucket"
+  },
+  "expect": "ListBuckets combines Prefix, BucketRegion, MaxBuckets, and ContinuationToken across ap-southeast-1 and us-east-1 buckets, emitting BucketRegion on items and omitting ContinuationToken on the exact last page.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b10}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b11}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "BucketRegion": "ap-southeast-1",
+     "MaxBuckets": 1
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "BucketRegion": "ap-southeast-1",
+     "MaxBuckets": 1,
+     "ContinuationToken": "${3.ContinuationToken}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 2
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 2,
+     "ContinuationToken": "${5.ContinuationToken}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "region": "us-east-1",
+    "params": {
+     "Prefix": "${b1}",
+     "BucketRegion": "us-east-1",
+     "MaxBuckets": 10
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_buckets_invalid_params_and_endpoint_mismatch",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b10": "bucket"
+  },
+  "expect": "ListBuckets rejects BucketRegion mismatching the regional endpoint, out-of-range MaxBuckets (0 and 10001), and invalid ContinuationToken, while an unmatched Prefix returns an empty list with Prefix echoed.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b10}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "BucketRegion": "us-east-1"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "region": "us-east-1",
+    "params": {
+     "Prefix": "${b1}",
+     "BucketRegion": "ap-southeast-1"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 0
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 10001
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "ContinuationToken": "not-a-valid-token"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}zzz-none",
+     "MaxBuckets": 5
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_buckets_delete_mid_pagination_and_prefix_change",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b10": "bucket",
+   "b11": "bucket"
+  },
+  "expect": "Deleting the next bucket mid-pagination still resumes cleanly at the following bucket without error, and changing Prefix alongside an existing ContinuationToken tests token/prefix coupling.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b10}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b11}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 1
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "params": {
+     "Bucket": "${b10}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 1,
+     "ContinuationToken": "${3.ContinuationToken}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b10}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 1
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}1",
+     "MaxBuckets": 10,
+     "ContinuationToken": "${7.ContinuationToken}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "regional_location_constraint_and_us_east_1_idempotency",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "Regional endpoints reject mismatched LocationConstraints, us-east-1 rejects explicit LocationConstraint='us-east-1' and returns None from GetBucketLocation, and recreating your own bucket is 200 OK only in us-east-1 (409 elsewhere).",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "CreateBucketConfiguration": {
+      "LocationConstraint": "eu-west-1"
+     }
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "CreateBucketConfiguration": {
+      "LocationConstraint": "us-east-1"
+     }
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b1}",
+     "CreateBucketConfiguration": {
+      "LocationConstraint": "us-east-1"
+     }
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "cross_region_copy_upload_part_copy_and_get_location",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "GetBucketLocation works from any regional endpoint, and CopyObject and UploadPartCopy with CopySourceRange succeed from a us-east-1 source bucket into an ap-southeast-1 destination bucket.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "region": "us-east-1",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "src.txt",
+     "Metadata": {
+      "origin": "use1"
+     },
+     "Body": {
+      "$bytes": "cross-region-payload"
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied.txt",
+     "CopySource": {
+      "Bucket": "${b2}",
+      "Key": "src.txt"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied.txt"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_cross.txt"
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_cross.txt",
+     "PartNumber": 1,
+     "UploadId": "${7.UploadId}",
+     "CopySource": {
+      "Bucket": "${b2}",
+      "Key": "src.txt"
+     },
+     "CopySourceRange": "bytes=0-11"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_cross.txt",
+     "UploadId": "${7.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${8.CopyPartResult.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_cross.txt"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_etag_match_mismatch_missing_wildcard",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "DeleteObjects evaluates per-object ETag preconditions independently in one batch (deleting matches, reporting PreconditionFailed on mismatches) and exposes edge behavior for ETag on missing keys and wildcard '*'.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "world"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "c",
+     "Body": {
+      "$bytes": "wild"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "a",
+        "ETag": "${1.ETag}"
+       },
+       {
+        "Key": "b",
+        "ETag": "\"00000000000000000000000000000000\""
+       },
+       {
+        "Key": "missing",
+        "ETag": "\"00000000000000000000000000000000\""
+       },
+       {
+        "Key": "c",
+        "ETag": "*"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "missing2",
+        "ETag": "*"
+       },
+       {
+        "Key": "b",
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_etag_with_versioning_and_delete_markers",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "In a versioned bucket, DeleteObjects ETag checks only the current version (rejecting stale v1 ETag), refuses combining ETag with VersionId, inserts a delete marker on v2 ETag match, and probes ETag against a current delete marker.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "k",
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "k",
+        "VersionId": "${2.VersionId}",
+        "ETag": "${2.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "k",
+        "ETag": "${3.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "k",
+        "ETag": "${3.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "k",
+        "ETag": "*"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_quiet_duplicates_and_delete_marker_removal",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Quiet=true omits successes (including delete markers) but still returns Errors for failed ETag conditions; duplicate keys in one batch and deleting a delete marker by VersionId must return exact DeleteMarker/DeleteMarkerVersionId fields.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "keep"
+     }
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": true,
+      "Objects": [
+       {
+        "Key": "a",
+        "VersionId": "${2.VersionId}"
+       },
+       {
+        "Key": "b",
+        "ETag": "\"00000000000000000000000000000000\""
+       },
+       {
+        "Key": "ghost"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "Delete": {
+      "Quiet": false,
+      "Objects": [
+       {
+        "Key": "a",
+        "VersionId": "${3.VersionId}"
+       },
+       {
+        "Key": "a"
+       },
+       {
+        "Key": "ghost",
+        "VersionId": "${6.DeleteMarkers.0.VersionId}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_object_conditional_if_match_and_version_conflict",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Single-key DeleteObject with IfMatch enforces ETag against the current version, rejects VersionId+IfMatch together, inserts a delete marker on match, and checks missing keys and wildcard '*'.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "VersioningConfiguration": {
+      "Status": "Enabled"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "v1"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "Body": {
+      "$bytes": "v2"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "Body": {
+      "$bytes": "star"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "IfMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "IfMatch": "${2.ETag}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "VersionId": "${2.VersionId}",
+     "IfMatch": "${2.ETag}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "IfMatch": "${3.ETag}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a",
+     "IfMatch": "${3.ETag}"
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing",
+     "IfMatch": "\"00000000000000000000000000000000\""
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "b",
+     "IfMatch": "*"
+    }
+   },
+   {
+    "op": "ListObjectVersions",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "expected_bucket_owner_malformed_vs_wrong_account",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "Malformed non-12-digit ExpectedBucketOwner returns 400 InvalidBucketOwnerAWSAccountID while a valid 12-digit mismatched account returns 403 AccessDenied across object, list, tagging, ACL, and bucket-config ops.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "v"
+     }
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "not-12-digits"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ExpectedBucketOwner": "12345"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "ExpectedBucketOwner": "000000000000",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "DeleteObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "000000000000",
+     "Delete": {
+      "Objects": [
+       {
+        "Key": "k"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "GetBucketVersioning",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "PutObjectTagging",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ExpectedBucketOwner": "000000000000",
+     "Tagging": {
+      "TagSet": [
+       {
+        "Key": "a",
+        "Value": "b"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "expected_bucket_owner_copy_multipart_missing_and_presign",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "Checks ExpectedBucketOwner/ExpectedSourceBucketOwner on nonexistent buckets (404 vs 403 vs 400 precedence), CopyObject, every multipart stage, and presigned GetObject.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "src",
+     "Body": {
+      "$bytes": "payload"
+     }
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b2}",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b2}",
+     "ExpectedBucketOwner": "bad"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "ExpectedSourceBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "ExpectedSourceBucketOwner": "abc"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "dst",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "mp",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "mp"
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "mp",
+     "PartNumber": 1,
+     "UploadId": "${9.UploadId}",
+     "ExpectedBucketOwner": "000000000000",
+     "Body": {
+      "$bytes": "p1"
+     }
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "mp",
+     "PartNumber": 1,
+     "UploadId": "${9.UploadId}",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "src"
+     },
+     "ExpectedSourceBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "mp",
+     "UploadId": "${9.UploadId}",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "mp",
+     "UploadId": "${9.UploadId}",
+     "ExpectedBucketOwner": "000000000000"
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "mp",
+     "UploadId": "${9.UploadId}"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "src",
+      "ExpectedBucketOwner": "000000000000"
+     },
+     "expires": 300
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${15.url}",
+     "headers": {
+      "x-amz-expected-bucket-owner": "000000000000"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "sse_kms_bucket_default_override_reset_and_copy",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "expect": "Default encryption starts at AES256 (not 404), aws:kms+BucketKeyEnabled propagates to PutObject and CopyObject without SSE params while explicit AES256 overrides it, CopyObject uses destination bucket default rather than source SSE, and DeleteBucketEncryption resets to AES256.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   },
+   {
+    "op": "GetBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutBucketEncryption",
+    "params": {
+     "Bucket": "${b1}",
+     "ServerSideEncryptionConfiguration": {
+      "Rules": [
+       {
+        "ApplyServerSideEncryptionByDefault": {
+         "SSEAlgorithm": "aws:kms"
+        },
+        "BucketKeyEnabled": true
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "inherited",
+     "Body": {
+      "$bytes": "secret1"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "inherited"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "override_aes",
+     "ServerSideEncryption": "AES256",
+     "Body": {
+      "$bytes": "secret2"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "override_aes"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "aes_bke",
+     "ServerSideEncryption": "AES256",
+     "BucketKeyEnabled": true,
+     "Body": {
+      "$bytes": "secret3"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "aes_bke"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copied_to_aes",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "inherited"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b2}",
+     "Key": "copied_to_aes"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied_to_kms",
+     "CopySource": {
+      "Bucket": "${b2}",
+      "Key": "copied_to_aes"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "copied_to_kms"
+    }
+   },
+   {
+    "op": "DeleteBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketEncryption",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "after_reset",
+     "Body": {
+      "$bytes": "plain"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "after_reset"
+    }
+   }
+  ]
+ },
+ {
+  "name": "sse_kms_multipart_upload_part_copy_and_dsse",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "expect": "SSE-KMS objects honor conditional IfMatch/IfNoneMatch with their returned ETag, 2-part aws:kms multipart with 5 MiB UploadPartCopy reports SSEKMSKeyId/BucketKeyEnabled/PartsCount on HeadObject(PartNumber=1), and aws:kms:dsse with default key reports its KMS key.",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big_kms",
+     "ServerSideEncryption": "aws:kms",
+     "BucketKeyEnabled": true,
+     "Body": {
+      "$repeat": {
+       "text": "ab",
+       "times": 2621440
+      }
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big_kms",
+     "IfMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "big_kms",
+     "IfNoneMatch": "${1.ETag}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_kms",
+     "ServerSideEncryption": "aws:kms",
+     "BucketKeyEnabled": true
+    }
+   },
+   {
+    "op": "UploadPartCopy",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_kms",
+     "PartNumber": 1,
+     "UploadId": "${4.UploadId}",
+     "CopySource": {
+      "Bucket": "${b1}",
+      "Key": "big_kms"
+     }
+    }
+   },
+   {
+    "op": "UploadPart",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_kms",
+     "PartNumber": 2,
+     "UploadId": "${4.UploadId}",
+     "Body": {
+      "$bytes": "tail"
+     }
+    }
+   },
+   {
+    "op": "ListParts",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_kms",
+     "UploadId": "${4.UploadId}"
+    }
+   },
+   {
+    "op": "CompleteMultipartUpload",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_kms",
+     "UploadId": "${4.UploadId}",
+     "MultipartUpload": {
+      "Parts": [
+       {
+        "PartNumber": 1,
+        "ETag": "${5.CopyPartResult.ETag}"
+       },
+       {
+        "PartNumber": 2,
+        "ETag": "${6.ETag}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_kms"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "mp_kms",
+     "PartNumber": 1
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dsse_obj",
+     "ServerSideEncryption": "aws:kms:dsse",
+     "Body": {
+      "$bytes": "double-encrypted"
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "dsse_obj"
+    }
+   }
+  ]
+ }
+]

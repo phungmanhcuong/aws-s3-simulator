@@ -247,7 +247,10 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
                 raise NotAllowed("http: not a URL of this scenario")
             body = h.get("body", "").encode() if h.get("body") is not None else None
             fetch = client.__dict__.get("_http") or _http_fetch
-            status, headers, raw = fetch(h["method"], h["url"], body, h.get("headers") or {})
+            sent = dict(h.get("headers") or {})
+            if body is not None and not any(k.lower() == "content-type" for k in sent):
+                sent["Content-Type"] = "application/x-www-form-urlencoded"     # what urllib adds to a body by itself
+            status, headers, raw = fetch(h["method"], h["url"], body, sent)
             out = {"status": status}
             for k in ("ETag", "Content-Type", "Content-Length"):
                 v = {a.lower(): b for a, b in headers.items()}.get(k.lower())
@@ -381,8 +384,12 @@ def mask(record: dict) -> dict:
         return QUEUE_HOST.sub("<endpoint>/", ACCOUNT.sub("<account>", s))
 
     def walk(v, key=None, parent=None):
-        if isinstance(v, dict) and v.get("ServerSideEncryption") == "aws:kms" and "ETag" in v:
-            v = {**v, "ETag": "<kms-etag>"}       # an SSE-KMS object's ETag is not the MD5 of its bytes: nothing to compare
+        if isinstance(v, dict) and v.get("ServerSideEncryption") in ("aws:kms", "aws:kms:dsse"):
+            # an SSE-KMS object's ETag is not the MD5 of its bytes: nothing to compare
+            v = {**v, **({"ETag": "<kms-etag>"} if "ETag" in v else {})}
+            for nested in ("CopyObjectResult", "CopyPartResult"):
+                if isinstance(v.get(nested), dict) and "ETag" in v[nested]:
+                    v[nested] = {**v[nested], "ETag": "<kms-etag>"}
         if isinstance(v, dict):
             if key == "Payload" and "$text" in v:       # a Lambda payload carries names and request ids: compare the text
                 v = {k: x for k, x in v.items() if k != "$md5"}

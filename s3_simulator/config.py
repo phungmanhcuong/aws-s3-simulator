@@ -208,7 +208,8 @@ class Config:
         etag = '"%s"' % hashlib.md5(data).hexdigest()
         now = self.clock()
         up.parts[n] = (etag, data, now)
-        out = {"ServerSideEncryption": "AES256", "CopyPartResult": {"ETag": etag, "LastModified": now}}
+        out = {"ServerSideEncryption": "AES256", **(up.attrs.get("_sse") or {}),
+               "CopyPartResult": {"ETag": etag, "LastModified": now}}
         if s.version_id != "null":
             out["CopySourceVersionId"] = s.version_id
         if up.attrs.get("_version_id"):

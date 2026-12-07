@@ -27,8 +27,13 @@ Public names: `from s3_simulator import Simulator, Clock, HttpResponse, NotSimul
 `delete_object`, virtual-hosted or path-style, SigV4 or SigV2. It checks the expiry (`X-Amz-Date` +
 `X-Amz-Expires`, or `Expires`) on the simulator's clock, then answers as the operation would: status, `ETag`,
 `Content-Type`, `Content-Length`, the body, and S3's XML error body (`<Code>`, `<Message>`) on failure (none on
-HEAD). `response-*` query parameters apply. A PUT reads `Content-Type` and `x-amz-meta-*` from the headers. The
-signature is not checked. Other methods, and URLs without a key, raise `NotSimulated`.
+HEAD). `response-*` query parameters apply; `If-Match`, `If-None-Match`, `If-(Un)Modified-Since`, `Range` (206, 416),
+`x-amz-expected-bucket-owner` and encryption headers are read as the operation's parameters; a PUT reads
+`Content-Type` and `x-amz-meta-*`. A SigV4 signature is computed again with the secret of the URL's access key when
+the simulator knows it (from a client it answered, or the default credential chain), so another HTTP method or a
+changed signed header is `SignatureDoesNotMatch`, as on S3; an unknown key is accepted. `X-Amz-Expires` must be 0 to
+604800. A URL without a signature is anonymous: `AccessDenied`. Other methods, and URLs without a key, raise
+`NotSimulated`.
 
 ### pytest fixtures
 

@@ -260,7 +260,8 @@ class Engine(Config, Acls):
         method = getattr(self, "op_" + operation, None)
         if method is None:
             raise NotSimulated(f"s3.{operation} is not simulated")
-        self._check_expected_owner(params, head=operation in ("HeadObject", "HeadBucket"))
+        self._check_expected_owner({**params, "_listing": operation == "ListObjectsV2"},
+                                   head=operation in ("HeadObject", "HeadBucket"))
         return method(params, request)
 
     def _bucket(self, params: dict) -> Bucket:
@@ -376,6 +377,9 @@ class Engine(Config, Acls):
         b.__dict__["_created"] = self.clock()
         if p.get("ObjectOwnership"):
             self._set(b, "ownership", [{"ObjectOwnership": p["ObjectOwnership"]}])
+        if p.get("ACL") in ("public-read", "public-read-write", "authenticated-read"):
+            raise S3Error(400, "InvalidBucketAclWithBlockPublicAccessError", "Bucket cannot have public ACLs set with "
+                                                                              "BlockPublicAccess enabled")
         if p.get("ACL"):
             b.__dict__["_grants"] = self._acl_for_write(b, p, "CreateBucket", name, acl_call=False)
         self.buckets[name] = b
@@ -481,7 +485,7 @@ class Engine(Config, Acls):
                 raise S3Error(400, "BadDigest", f"The {alg} you specified did not match the calculated checksum.")
             request = {**request, "checksum_algorithm": alg}
         acl = self._acl_for_write(b, p, "PutObject", f"{b.name}/{p['Key']}", acl_call=False)
-        sse = self._sse_kms(p, request)
+        sse = self._sse_kms(p, request, b)
         v = self._store(b, self._make(b, p["Key"], data, p, request,
                                       etag='"%s"' % secrets.token_hex(16) if sse else None))   # SSE-KMS: no MD5 ETag
         v.__dict__["_grants"], v.__dict__["_sse"] = acl, sse
@@ -492,18 +496,25 @@ class Engine(Config, Acls):
             out["VersionId"] = v.version_id
         return 200, out
 
-    def _sse_kms(self, p: dict, request: dict) -> Optional[dict]:
-        """SSE-KMS with the account's aws/s3 key (recorded); a key id without aws:kms is refused."""
+    def _sse_kms(self, p: dict, request: dict, b: Optional[Bucket] = None) -> Optional[dict]:
+        """SSE-KMS with the account's aws/s3 key, given on the call or by the bucket's default encryption (recorded);
+        a key id without aws:kms is refused."""
         if p.get("SSEKMSKeyId") and p.get("ServerSideEncryption") != "aws:kms":
             raise S3Error(400, "InvalidArgument", "Server Side Encryption with AWS KMS managed key requires HTTP header "
                                                   "x-amz-server-side-encryption : aws:kms")
-        if p.get("ServerSideEncryption") != "aws:kms":
+        if p.get("ServerSideEncryption") is None and b is not None:
+            rule = next(iter((self._conf(b, "encryption", None) or {}).get("Rules") or []), None)
+            default = (rule or {}).get("ApplyServerSideEncryptionByDefault") or {}
+            if default.get("SSEAlgorithm") == "aws:kms":
+                p = {**p, "ServerSideEncryption": "aws:kms", "SSEKMSKeyId": default.get("KMSMasterKeyID"),
+                     "BucketKeyEnabled": p.get("BucketKeyEnabled", rule.get("BucketKeyEnabled"))}
+        if p.get("ServerSideEncryption") not in ("aws:kms", "aws:kms:dsse"):
             return None
         region = request.get("region") or "us-east-1"
-        key = p.get("SSEKMSKeyId") or self.__dict__.setdefault(
-            "_aws_s3_key", f"arn:aws:kms:{region}:123456789012:key/{uuid.uuid4()}")
-        out = {"ServerSideEncryption": "aws:kms", "SSEKMSKeyId": key}
-        if p.get("BucketKeyEnabled"):
+        key = p.get("SSEKMSKeyId") or self.__dict__.setdefault("_aws_s3_keys", {}).setdefault(
+            region, f"arn:aws:kms:{region}:123456789012:key/{uuid.uuid4()}")      # the account's aws/s3 key per region
+        out = {"ServerSideEncryption": p["ServerSideEncryption"], "SSEKMSKeyId": key}
+        if p.get("BucketKeyEnabled") and p["ServerSideEncryption"] == "aws:kms":
             out["BucketKeyEnabled"] = True
         return out
 
@@ -666,6 +677,9 @@ class Engine(Config, Acls):
 
     def op_DeleteObject(self, p, request):
         b = self._bucket(p)
+        if p.get("IfMatch") and p.get("VersionId"):
+            raise S3Error(501, "NotImplemented", "A header you provided implies functionality that is not implemented",
+                          Header="If-Match")
         self._if_match(b, p["Key"], p.get("IfMatch"))
         return 204, self._delete(b, p["Key"], p.get("VersionId"))
 
@@ -680,6 +694,10 @@ class Engine(Config, Acls):
             if (o["Key"], o.get("VersionId")) in done:      # the same key twice is deleted and reported once
                 continue
             done.add((o["Key"], o.get("VersionId")))
+            if o.get("ETag") and o.get("VersionId"):
+                errors.append({"Key": o["Key"], "VersionId": o["VersionId"], "Code": "NotImplemented",
+                               "Message": "A form field you provided implies functionality that is not implemented"})
+                continue
             if o.get("ETag"):
                 cur = self._current(b, o["Key"])
                 if cur is None or cur.delete_marker:      # a condition on a key that is not there (recorded)
@@ -772,11 +790,14 @@ class Engine(Config, Acls):
         attrs["StorageClass"] = p.get("StorageClass") or "STANDARD"
         attrs["Tagging"] = p.get("Tagging") if p.get("TaggingDirective") == "REPLACE" else s.tags
         # a copy is a new single-part object: a multipart source's "-N" ETag becomes the MD5 of the bytes
+        sse = self._sse_kms(p, request, dst)
         v = self._store(dst, self._make(dst, p["Key"], s.data, attrs, request,
-                                        etag=None if "-" in s.etag or s.__dict__.get("_sse") else s.etag,
+                                        etag='"%s"' % secrets.token_hex(16) if sse else
+                                        None if "-" in s.etag or s.__dict__.get("_sse") else s.etag,
                                         algorithm=p.get("ChecksumAlgorithm") or s.checksum_algorithm))
         v.__dict__["_grants"] = dst.__dict__.pop("_copy_acl", None)
-        out = {"ServerSideEncryption": "AES256",
+        v.__dict__["_sse"] = sse
+        out = {"ServerSideEncryption": "AES256", **(sse or {}),
                "CopyObjectResult": {"ETag": v.etag, "LastModified": v.last_modified, "ChecksumType": "FULL_OBJECT",
                                     f"Checksum{v.checksum_algorithm}": v.checksum_value}}
         if v.version_id != "null":
@@ -1011,10 +1032,14 @@ class Engine(Config, Acls):
         if (kind == "COMPOSITE" and alg == "CRC64NVME") or (kind == "FULL_OBJECT" and alg in ("SHA1", "SHA256")):
             raise S3Error(400, "InvalidRequest", f"The {kind} checksum type cannot be used with the {alg.lower()} "
                                                  "checksum algorithm.")
-        self._acl_for_write(b, p, "PutObject", f"{b.name}/{p['Key']}", acl_call=False)
+        acl = self._acl_for_write(b, p, "PutObject", f"{b.name}/{p['Key']}", acl_call=False)
         up = Upload(secrets.token_urlsafe(96)[:128], p["Key"], self.clock(), dict(p))
+        up.attrs["_grants"] = acl                      # the canned ACL of the upload becomes the object's (recorded)
         b.uploads[up.upload_id] = up
-        out = {"ServerSideEncryption": "AES256", "Bucket": b.name, "Key": up.key, "UploadId": up.upload_id}
+        sse = self._sse_kms(p, request, b)
+        up.attrs["_sse"] = sse
+        out = {"ServerSideEncryption": "AES256", **(sse or {}), "Bucket": b.name, "Key": up.key,
+               "UploadId": up.upload_id}
         alg = p.get("ChecksumAlgorithm")
         if alg:
             kind = p.get("ChecksumType") or ("FULL_OBJECT" if alg == "CRC64NVME" else "COMPOSITE")
@@ -1044,11 +1069,12 @@ class Engine(Config, Acls):
         for a in ("CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256"):
             if p.get(f"Checksum{a}") is not None and p[f"Checksum{a}"] != checksum(a, data):
                 raise S3Error(400, "BadDigest", f"The {a} you specified did not match the calculated checksum.")
-        etag = '"%s"' % hashlib.md5(data).hexdigest()
+        etag = '"%s"' % (secrets.token_hex(16) if up.attrs.get("_sse") else hashlib.md5(data).hexdigest())
         up.parts[n] = (etag, data, self.clock())
         algorithm = up.attrs.get("_alg") or request.get("checksum_algorithm") or "CRC32"
         up.attrs.setdefault("_sums", {})[n] = checksum(algorithm, data)
-        out = {"ServerSideEncryption": "AES256", "ETag": etag, f"Checksum{algorithm}": up.attrs["_sums"][n]}
+        out = {"ServerSideEncryption": "AES256", "ETag": etag, f"Checksum{algorithm}": up.attrs["_sums"][n],
+               **(up.attrs.get("_sse") or {})}
         if up.attrs.get("_version_id"):
             out["VersionId"] = up.attrs["_version_id"]
         return 200, out
@@ -1117,6 +1143,7 @@ class Engine(Config, Acls):
         alg = up.attrs.get("_alg") or "CRC64NVME"
         v = self._store(b, self._make(b, up.key, data, up.attrs, request, etag=etag, algorithm=alg))
         v.part_sizes = [len(up.parts[n][1]) for n in numbers]
+        v.__dict__["_grants"], v.__dict__["_sse"] = up.attrs.get("_grants"), up.attrs.get("_sse")
         if up.attrs.get("_ctype") == "COMPOSITE":         # the checksum of the part checksums, and the part count
             sums = [up.attrs["_sums"][n] for n in numbers]
             v.checksum_type, v.part_sums = "COMPOSITE", sums
@@ -1128,7 +1155,8 @@ class Engine(Config, Acls):
         del b.uploads[up.upload_id]
         b.finished_uploads.add(up.upload_id)
         out = {"ServerSideEncryption": "AES256", "Location": f"https://{b.name}.s3.{b.region}.amazonaws.com/"
-               + urllib.parse.quote(up.key, safe=""), "Bucket": b.name, "Key": up.key, "ETag": etag}
+               + urllib.parse.quote(up.key, safe=""), "Bucket": b.name, "Key": up.key, "ETag": etag,
+               **(up.attrs.get("_sse") or {})}
         out.pop("VersionId", None)
         if up.attrs.get("_version_id"):     # named by the versioning state when the upload began (recordings)
             out["VersionId"] = up.attrs["_version_id"]

@@ -22,6 +22,10 @@ All notable changes to this project are documented here. The format follows
   `BucketOwnerEnforced` with a granting bucket ACL, unsigned and header-mismatched presigned requests,
   `DeleteObjects` limits and ETag rules, multipart checksum-type pairs and part checksums.
 
+- Held-out file of 0.3.0 (30 scenarios by Gemini, recorded on real S3): 6 of 30 on the frozen engine, 28 of 30 after
+  the fixes listed in [limits](docs/limits.md); presigned SigV4 signatures are checked again, conditional and range
+  headers on presigned requests, bucket-default and multipart SSE-KMS, DSSE-KMS.
+
 ### Changed
 - A bucket name real S3 refuses is now refused (it used to be accepted), including the newer reserved suffixes.
 - `CreateBucket` follows S3's location-constraint rules per endpoint region (it used to accept any).
