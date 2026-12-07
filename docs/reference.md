@@ -35,6 +35,10 @@ changed signed header is `SignatureDoesNotMatch`, as on S3; an unknown key is ac
 604800. A URL without a signature is anonymous: `AccessDenied`. Other methods, and URLs without a key, raise
 `NotSimulated`.
 
+botocore dates a presigned URL with the wall clock, and `http()` checks it against the simulator's clock: after
+`sim.clock.advance(7200)`, a URL made afterwards with `ExpiresIn=3600` reads as expired. Make URLs before moving the
+clock, or move it less than their lifetime. `fail_next` applies to presigned requests too.
+
 ### pytest fixtures
 
 Registered by the `pytest11` entry point: `s3_simulator` (a started `Simulator`, with dummy AWS credentials and

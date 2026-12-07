@@ -35,9 +35,10 @@ def parse(url: str) -> tuple:
     u = urllib.parse.urlsplit(url)
     query = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
     host, path = u.hostname or "", urllib.parse.unquote(u.path)
-    m = re.fullmatch(r"(.+)\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com", host)
-    if m and not re.fullmatch(r"s3(?:[.-][a-z0-9-]+)*", m.group(1)):
-        return m.group(1), path.lstrip("/"), query
+    if not re.fullmatch(r"s3(?:[.-][a-z0-9-]+)?(?:\.dualstack\.[a-z0-9-]+)?\.amazonaws\.com", host):
+        m = re.fullmatch(r"(.+?)\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com", host)
+        if m:                                              # virtual-hosted: the bucket is the host's first part(s)
+            return m.group(1), path.lstrip("/"), query
     bucket, _, key = path.lstrip("/").partition("/")
     return bucket, key, query
 
@@ -60,6 +61,16 @@ def error(status: int, code: str, message: str, head: bool) -> HttpResponse:
 
 
 def answer(sim, method: str, url: str, body: Optional[bytes] = None, headers: Optional[dict] = None) -> HttpResponse:
+    with sim._lock:
+        try:
+            return _answer(sim, method, url, body, headers)
+        except (ValueError, KeyError):                   # a malformed presigned query
+            return error(400, "AuthorizationQueryParametersError", "Query-string authentication version 4 requires the "
+                         "X-Amz-Algorithm, X-Amz-Credential, X-Amz-Signature, X-Amz-Date, X-Amz-SignedHeaders, and "
+                         "X-Amz-Expires parameters.", (method or "").upper() == "HEAD")
+
+
+def _answer(sim, method: str, url: str, body: Optional[bytes] = None, headers: Optional[dict] = None) -> HttpResponse:
     from .engine import S3Error
     method, headers = method.upper(), {k.lower(): v for k, v in (headers or {}).items()}
     head = method == "HEAD"
@@ -94,6 +105,10 @@ def answer(sim, method: str, url: str, body: Optional[bytes] = None, headers: Op
             params["ContentType"] = headers["content-type"]
         params["Metadata"] = {k[len("x-amz-meta-"):]: v for k, v in headers.items() if k.startswith("x-amz-meta-")}
     sim.calls.append((op, dict(params)))
+    failure = next((f for f in sim._failures if f[0] in ("*", op)), None)
+    if failure is not None:                                  # fail_next applies to presigned requests too
+        sim._failures.remove(failure)
+        return error(failure[1].status, failure[1].code, failure[1].message, head)
     try:
         # a body sent without a checksum header gets S3's default CRC64NVME (recorded)
         scope = query.get("X-Amz-Credential", "").split("/")
@@ -111,6 +126,17 @@ def answer(sim, method: str, url: str, body: Optional[bytes] = None, headers: Op
         status = 206
     if parsed.get("ETag"):
         out["ETag"] = parsed["ETag"]
+    for key, header in (("ContentRange", "Content-Range"), ("VersionId", "x-amz-version-id"),
+                        ("CacheControl", "Cache-Control"), ("ContentDisposition", "Content-Disposition"),
+                        ("ContentEncoding", "Content-Encoding"), ("ContentLanguage", "Content-Language"),
+                        ("ServerSideEncryption", "x-amz-server-side-encryption")):
+        if parsed.get(key) is not None:
+            out[header] = str(parsed[key])
+    if parsed.get("LastModified") is not None:
+        import email.utils
+        out["Last-Modified"] = email.utils.format_datetime(parsed["LastModified"], usegmt=True)
+    for k, v in (parsed.get("Metadata") or {}).items():
+        out[f"x-amz-meta-{k}"] = v
     if op in ("GetObject", "HeadObject"):
         out["Content-Type"] = parsed.get("ContentType") or "binary/octet-stream"
         out["Content-Length"] = str(parsed.get("ContentLength", 0))
@@ -175,7 +201,8 @@ def signature_matches(sim, method: str, url: str, headers: dict, query: dict) ->
     region = scope.split("/")[1] if scope.count("/") >= 3 else "us-east-1"
     u = urllib.parse.urlsplit(url)
     keep = [(k, v) for k, v in urllib.parse.parse_qsl(u.query, keep_blank_values=True) if not k.startswith("X-Amz-")]
-    bare = urllib.parse.urlunsplit((u.scheme, u.netloc, u.path, urllib.parse.urlencode(keep), ""))
+    bare = urllib.parse.urlunsplit((u.scheme, u.netloc, u.path,
+                                    urllib.parse.urlencode(keep, quote_via=urllib.parse.quote), ""))
     signed = query.get("X-Amz-SignedHeaders", "host").split(";")
     request = AWSRequest(method=method.upper(), url=bare,
                          headers={h: headers[h] for h in signed if h != "host" and h in headers})

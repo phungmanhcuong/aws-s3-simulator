@@ -7,6 +7,7 @@ parameter validation, the handlers that add and decode `EncodingType=url`, the S
 from __future__ import annotations
 
 import io
+import threading
 import uuid
 import weakref
 
@@ -31,6 +32,7 @@ class Simulator:
         self.clock = self.engine.clock       # a Clock (advance(seconds)), or the function you gave
         self.calls: list = []
         self._failures: list = []          # (operation or "*", S3Error) for fail_next
+        self._lock = threading.RLock()     # one call at a time
         self._clients: list = []
         self._original = None
 
@@ -107,6 +109,10 @@ class Simulator:
         context["s3_simulator_params"] = params
 
     def _answer(self, model, params, context, **kwargs):
+        with self._lock:
+            return self._answer_locked(model, params, context)
+
+    def _answer_locked(self, model, params, context):
         api = dict(context.get("s3_simulator_params") or {})
         headers = {k.lower(): v for k, v in (params.get("headers") or {}).items()}
         checksum = ((params.get("context") or {}).get("checksum") or {}).get("request_algorithm") or {}

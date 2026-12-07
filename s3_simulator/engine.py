@@ -499,14 +499,14 @@ class Engine(Config, Acls):
     def _sse_kms(self, p: dict, request: dict, b: Optional[Bucket] = None) -> Optional[dict]:
         """SSE-KMS with the account's aws/s3 key, given on the call or by the bucket's default encryption (recorded);
         a key id without aws:kms is refused."""
-        if p.get("SSEKMSKeyId") and p.get("ServerSideEncryption") != "aws:kms":
+        if p.get("SSEKMSKeyId") and p.get("ServerSideEncryption") not in ("aws:kms", "aws:kms:dsse"):
             raise S3Error(400, "InvalidArgument", "Server Side Encryption with AWS KMS managed key requires HTTP header "
                                                   "x-amz-server-side-encryption : aws:kms")
         if p.get("ServerSideEncryption") is None and b is not None:
             rule = next(iter((self._conf(b, "encryption", None) or {}).get("Rules") or []), None)
             default = (rule or {}).get("ApplyServerSideEncryptionByDefault") or {}
-            if default.get("SSEAlgorithm") == "aws:kms":
-                p = {**p, "ServerSideEncryption": "aws:kms", "SSEKMSKeyId": default.get("KMSMasterKeyID"),
+            if default.get("SSEAlgorithm") in ("aws:kms", "aws:kms:dsse"):
+                p = {**p, "ServerSideEncryption": default["SSEAlgorithm"], "SSEKMSKeyId": default.get("KMSMasterKeyID"),
                      "BucketKeyEnabled": p.get("BucketKeyEnabled", rule.get("BucketKeyEnabled"))}
         if p.get("ServerSideEncryption") not in ("aws:kms", "aws:kms:dsse"):
             return None
@@ -778,8 +778,7 @@ class Engine(Config, Acls):
         if p.get("IfNoneMatch") == "*" and cur is not None and not cur.delete_marker:
             raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-None-Match")
         self._if_match(dst, p["Key"], p.get("IfMatch"))
-        dst.__dict__["_copy_acl"] = self._acl_for_write(dst, p, "CopyObject", f"{sbucket.name}/{src['Key']}",
-                                                        acl_call=False)
+        copy_acl = self._acl_for_write(dst, p, "CopyObject", f"{sbucket.name}/{src['Key']}", acl_call=False)
         replace = p.get("MetadataDirective") == "REPLACE"
         changed = replace or p.get("StorageClass") or p.get("WebsiteRedirectLocation") or p.get("ServerSideEncryption")
         if sbucket is dst and src["Key"] == p["Key"] and not src.get("VersionId") and not changed:
@@ -795,7 +794,7 @@ class Engine(Config, Acls):
                                         etag='"%s"' % secrets.token_hex(16) if sse else
                                         None if "-" in s.etag or s.__dict__.get("_sse") else s.etag,
                                         algorithm=p.get("ChecksumAlgorithm") or s.checksum_algorithm))
-        v.__dict__["_grants"] = dst.__dict__.pop("_copy_acl", None)
+        v.__dict__["_grants"] = copy_acl
         v.__dict__["_sse"] = sse
         out = {"ServerSideEncryption": "AES256", **(sse or {}),
                "CopyObjectResult": {"ETag": v.etag, "LastModified": v.last_modified, "ChecksumType": "FULL_OBJECT",
@@ -1033,10 +1032,10 @@ class Engine(Config, Acls):
             raise S3Error(400, "InvalidRequest", f"The {kind} checksum type cannot be used with the {alg.lower()} "
                                                  "checksum algorithm.")
         acl = self._acl_for_write(b, p, "PutObject", f"{b.name}/{p['Key']}", acl_call=False)
+        sse = self._sse_kms(p, request, b)               # refused before the upload exists
         up = Upload(secrets.token_urlsafe(96)[:128], p["Key"], self.clock(), dict(p))
         up.attrs["_grants"] = acl                      # the canned ACL of the upload becomes the object's (recorded)
         b.uploads[up.upload_id] = up
-        sse = self._sse_kms(p, request, b)
         up.attrs["_sse"] = sse
         out = {"ServerSideEncryption": "AES256", **(sse or {}), "Bucket": b.name, "Key": up.key,
                "UploadId": up.upload_id}

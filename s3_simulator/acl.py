@@ -174,7 +174,8 @@ class Acls:
         token = p.get("ContinuationToken")
         if token:
             try:
-                assert token.startswith("sim")
+                if not token.startswith("sim"):
+                    raise ValueError(token)
                 after = base64.urlsafe_b64decode(token[3:].encode()).decode().split("\x00")[0]
             except Exception:  # noqa: BLE001
                 raise _err(400, "InvalidArgument", "The continuation token provided is incorrect") from None

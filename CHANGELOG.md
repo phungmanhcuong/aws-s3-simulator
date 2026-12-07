@@ -26,6 +26,13 @@ All notable changes to this project are documented here. The format follows
   the fixes listed in [limits](docs/limits.md); presigned SigV4 signatures are checked again, conditional and range
   headers on presigned requests, bucket-default and multipart SSE-KMS, DSSE-KMS.
 
+### Fixed (from the Gemini review of the 0.3.0 diff, each checked in the code)
+- Presigned requests: malformed queries answer 400 instead of crashing; buckets named `s3-...` parse; query values
+  with spaces verify; `Content-Range`, `Last-Modified`, `x-amz-version-id`, `x-amz-meta-*` and overridden headers are
+  returned; `fail_next` applies to them.
+- A failed `CreateMultipartUpload` leaves no upload; DSSE-KMS key ids and bucket defaults; copy ACLs no longer pass
+  through bucket state; a lock per call; token validation does not rely on `assert`.
+
 ### Changed
 - A bucket name real S3 refuses is now refused (it used to be accepted), including the newer reserved suffixes.
 - `CreateBucket` follows S3's location-constraint rules per endpoint region (it used to accept any).
