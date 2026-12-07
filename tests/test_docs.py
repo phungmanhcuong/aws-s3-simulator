@@ -69,9 +69,12 @@ def test_every_python_block_runs(page, tmp_path):
     """Blocks of one page share a namespace, in order (recipes start with a helper). A block that defines test_
     functions is run by pytest with the package's fixtures; the README example is checked above."""
     shared: dict = {}
+    import importlib.util
     for i, code in enumerate(python_blocks(page)):
         if "<!-- file:" in code:
             continue
+        if "from moto import" in code and importlib.util.find_spec("moto") is None:
+            continue                     # the moto examples run where moto is installed (pip install .[compare])
         if re.search(r"^def test_", code, re.M):
             path = tmp_path / f"test_block_{i}.py"
             path.write_text(code + "\n")

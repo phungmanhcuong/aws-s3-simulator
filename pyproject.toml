@@ -14,7 +14,7 @@ dependencies = ["boto3>=1.36"]
 keywords = ["s3", "aws", "boto3", "simulator", "emulator", "testing", "mock"]
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+test = ["pytest>=7", "requests>=2"]
 compare = ["moto[s3]>=5"]
 
 [project.entry-points.pytest11]
