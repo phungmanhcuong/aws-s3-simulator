@@ -17,7 +17,10 @@ FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gem
           # the 0.2.0 held-out file: 36 of 40 with the engine frozen (docs/limits.md lists the misses)
           "holdout_c.json": 1.0,
           # 0.3.0: ACLs, ListBuckets, bucket names, ExpectedBucketOwner, presigned URLs (recorded 2026-12-07)
-          "features_0_3.json": 1.0}
+          "features_0_3.json": 1.0,
+          # 0.3.0: leads of the Gemini review of the 0.3.0 plan, each recorded on real S3
+          "gemini_r5.json": 1.0,
+          "location_0_3.json": 1.0}
 
 
 @pytest.mark.parametrize("name", scenario_files())

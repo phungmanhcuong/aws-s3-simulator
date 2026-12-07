@@ -13,6 +13,7 @@ import hashlib
 import re
 import secrets
 import urllib.parse
+import uuid
 import zlib
 from dataclasses import dataclass, field
 from typing import Optional
@@ -350,6 +351,17 @@ class Engine(Config, Acls):
     def op_CreateBucket(self, p, request):
         name = p["Bucket"]
         check_bucket_name(name)
+        endpoint = request.get("region") or "us-east-1"
+        constraint = (p.get("CreateBucketConfiguration") or {}).get("LocationConstraint")
+        if constraint == "us-east-1" and endpoint == "us-east-1":       # recorded (location_0_3.json)
+            raise S3Error(400, "InvalidLocationConstraint", "The specified location-constraint is not valid")
+        # a regional endpoint takes only its own region; the us-east-1 (global) endpoint takes any other (recorded)
+        if endpoint != "us-east-1" and (constraint or "us-east-1") != endpoint or \
+                (endpoint != "us-east-1" and constraint == "us-east-1"):
+            raise S3Error(400, "IllegalLocationConstraintException", f"The {constraint or 'unspecified'} location "
+                          "constraint is incompatible for the region specific endpoint this request was sent to.")
+        if name in self.buckets and endpoint == "us-east-1" and self.buckets[name].region == "us-east-1":
+            return 200, {"Location": f"/{name}", "BucketArn": f"arn:aws:s3:::{name}"}    # us-east-1: 200 again
         if name in self.buckets:
             raise S3Error(409, "BucketAlreadyOwnedByYou", "Your previous request to create the named bucket succeeded "
                                                           "and you already own it.", BucketName=name)
@@ -367,6 +379,8 @@ class Engine(Config, Acls):
         if p.get("ACL"):
             b.__dict__["_grants"] = self._acl_for_write(b, p, "CreateBucket", name, acl_call=False)
         self.buckets[name] = b
+        if region == "us-east-1":
+            return 200, {"Location": f"/{name}", "BucketArn": f"arn:aws:s3:::{name}"}
         return 200, {"Location": f"http://{name}.s3.amazonaws.com/", "BucketArn": f"arn:aws:s3:::{name}"}
 
     def op_DeleteBucket(self, p, request):
@@ -467,14 +481,31 @@ class Engine(Config, Acls):
                 raise S3Error(400, "BadDigest", f"The {alg} you specified did not match the calculated checksum.")
             request = {**request, "checksum_algorithm": alg}
         acl = self._acl_for_write(b, p, "PutObject", f"{b.name}/{p['Key']}", acl_call=False)
-        v = self._store(b, self._make(b, p["Key"], data, p, request))
-        v.__dict__["_grants"] = acl
+        sse = self._sse_kms(p, request)
+        v = self._store(b, self._make(b, p["Key"], data, p, request,
+                                      etag='"%s"' % secrets.token_hex(16) if sse else None))   # SSE-KMS: no MD5 ETag
+        v.__dict__["_grants"], v.__dict__["_sse"] = acl, sse
         out = {**self._expiration(b, v.key, v.last_modified), "ETag": v.etag,
                f"Checksum{v.checksum_algorithm}": v.checksum_value, "ChecksumType": v.checksum_type,
-               "ServerSideEncryption": "AES256"}
+               "ServerSideEncryption": "AES256", **(sse or {})}
         if v.version_id != "null":
             out["VersionId"] = v.version_id
         return 200, out
+
+    def _sse_kms(self, p: dict, request: dict) -> Optional[dict]:
+        """SSE-KMS with the account's aws/s3 key (recorded); a key id without aws:kms is refused."""
+        if p.get("SSEKMSKeyId") and p.get("ServerSideEncryption") != "aws:kms":
+            raise S3Error(400, "InvalidArgument", "Server Side Encryption with AWS KMS managed key requires HTTP header "
+                                                  "x-amz-server-side-encryption : aws:kms")
+        if p.get("ServerSideEncryption") != "aws:kms":
+            return None
+        region = request.get("region") or "us-east-1"
+        key = p.get("SSEKMSKeyId") or self.__dict__.setdefault(
+            "_aws_s3_key", f"arn:aws:kms:{region}:123456789012:key/{uuid.uuid4()}")
+        out = {"ServerSideEncryption": "aws:kms", "SSEKMSKeyId": key}
+        if p.get("BucketKeyEnabled"):
+            out["BucketKeyEnabled"] = True
+        return out
 
     def _object_fields(self, v: Version, request: dict, full: bool, head: bool, versioned: bool = False) -> dict:
         out = {"AcceptRanges": "bytes", "LastModified": v.last_modified, "ContentLength": len(v.data), "ETag": v.etag}
@@ -487,6 +518,7 @@ class Engine(Config, Acls):
         out["ContentType"] = v.content_type
         out["ServerSideEncryption"] = "AES256"
         out["Metadata"] = dict(v.metadata)
+        out.update(v.__dict__.get("_sse") or {})
         if v.storage_class != "STANDARD":
             out["StorageClass"] = v.storage_class
         if v.tags:
@@ -640,7 +672,7 @@ class Engine(Config, Acls):
     def op_DeleteObjects(self, p, request):
         b = self._bucket(p)
         spec = p.get("Delete") or {}
-        if not spec.get("Objects"):
+        if not spec.get("Objects") or len(spec["Objects"]) > 1000:        # 1 to 1000 keys (recorded)
             raise S3Error(400, "MalformedXML", "The XML you provided was not well-formed or did not validate against "
                                                "our published schema")
         deleted, errors, done = [], [], set()
@@ -650,7 +682,10 @@ class Engine(Config, Acls):
             done.add((o["Key"], o.get("VersionId")))
             if o.get("ETag"):
                 cur = self._current(b, o["Key"])
-                if cur is not None and not cur.delete_marker and cur.etag.strip('"') != o["ETag"].strip('"'):
+                if cur is None or cur.delete_marker:      # a condition on a key that is not there (recorded)
+                    errors.append({"Code": "NoSuchKey", "Key": o["Key"], "Message": "The specified key does not exist."})
+                    continue
+                if o["ETag"] != "*" and cur.etag.strip('"') != o["ETag"].strip('"'):
                     errors.append({"Code": "PreconditionFailed", "Key": o["Key"], "Message": PRECONDITION})
                     continue
             try:
@@ -669,7 +704,8 @@ class Engine(Config, Acls):
             deleted.append(entry)
         out = {} if spec.get("Quiet") or not deleted else {"Deleted": deleted}
         if errors:
-            out["Errors"] = errors
+            out["Errors"] = sorted(errors, key=lambda e: e["Key"]) if any(o.get("ETag") for o in spec["Objects"]) \
+                else errors
         return 200, out
 
     def op_CopyObject(self, p, request):
@@ -724,6 +760,8 @@ class Engine(Config, Acls):
         if p.get("IfNoneMatch") == "*" and cur is not None and not cur.delete_marker:
             raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-None-Match")
         self._if_match(dst, p["Key"], p.get("IfMatch"))
+        dst.__dict__["_copy_acl"] = self._acl_for_write(dst, p, "CopyObject", f"{sbucket.name}/{src['Key']}",
+                                                        acl_call=False)
         replace = p.get("MetadataDirective") == "REPLACE"
         changed = replace or p.get("StorageClass") or p.get("WebsiteRedirectLocation") or p.get("ServerSideEncryption")
         if sbucket is dst and src["Key"] == p["Key"] and not src.get("VersionId") and not changed:
@@ -735,8 +773,9 @@ class Engine(Config, Acls):
         attrs["Tagging"] = p.get("Tagging") if p.get("TaggingDirective") == "REPLACE" else s.tags
         # a copy is a new single-part object: a multipart source's "-N" ETag becomes the MD5 of the bytes
         v = self._store(dst, self._make(dst, p["Key"], s.data, attrs, request,
-                                        etag=None if "-" in s.etag else s.etag,
+                                        etag=None if "-" in s.etag or s.__dict__.get("_sse") else s.etag,
                                         algorithm=p.get("ChecksumAlgorithm") or s.checksum_algorithm))
+        v.__dict__["_grants"] = dst.__dict__.pop("_copy_acl", None)
         out = {"ServerSideEncryption": "AES256",
                "CopyObjectResult": {"ETag": v.etag, "LastModified": v.last_modified, "ChecksumType": "FULL_OBJECT",
                                     f"Checksum{v.checksum_algorithm}": v.checksum_value}}
@@ -965,6 +1004,14 @@ class Engine(Config, Acls):
     def op_CreateMultipartUpload(self, p, request):
         b = self._bucket(p)
         self._make(b, p["Key"], b"", p, request)          # validates the storage class
+        alg, kind = p.get("ChecksumAlgorithm"), p.get("ChecksumType")
+        if kind and not alg:
+            raise S3Error(400, "InvalidRequest", "The x-amz-checksum-type header can only be used with the "
+                                                 "x-amz-checksum-algorithm header.")
+        if (kind == "COMPOSITE" and alg == "CRC64NVME") or (kind == "FULL_OBJECT" and alg in ("SHA1", "SHA256")):
+            raise S3Error(400, "InvalidRequest", f"The {kind} checksum type cannot be used with the {alg.lower()} "
+                                                 "checksum algorithm.")
+        self._acl_for_write(b, p, "PutObject", f"{b.name}/{p['Key']}", acl_call=False)
         up = Upload(secrets.token_urlsafe(96)[:128], p["Key"], self.clock(), dict(p))
         b.uploads[up.upload_id] = up
         out = {"ServerSideEncryption": "AES256", "Bucket": b.name, "Key": up.key, "UploadId": up.upload_id}
@@ -994,6 +1041,9 @@ class Engine(Config, Acls):
                               **{"Content-MD5": p["ContentMD5"]})
             if md5 != hashlib.md5(data).digest():
                 raise S3Error(400, "BadDigest", "The Content-MD5 you specified did not match what we received.")
+        for a in ("CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256"):
+            if p.get(f"Checksum{a}") is not None and p[f"Checksum{a}"] != checksum(a, data):
+                raise S3Error(400, "BadDigest", f"The {a} you specified did not match the calculated checksum.")
         etag = '"%s"' % hashlib.md5(data).hexdigest()
         up.parts[n] = (etag, data, self.clock())
         algorithm = up.attrs.get("_alg") or request.get("checksum_algorithm") or "CRC32"

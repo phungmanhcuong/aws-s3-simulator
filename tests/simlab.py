@@ -48,6 +48,9 @@ ALLOWED["lambda"] = {"CreateFunction", "GetFunction", "GetFunctionConfiguration"
                      "CreateAlias", "GetAlias", "UpdateAlias", "DeleteAlias", "ListAliases", "Invoke",
                      "PutFunctionConcurrency", "GetFunctionConcurrency", "DeleteFunctionConcurrency",
                      "TagResource", "UntagResource", "ListTags"}
+# pass 5 (0.3.0): tags, point-in-time recovery settings
+ALLOWED["dynamodb"] |= {"TagResource", "UntagResource", "ListTagsOfResource", "DescribeContinuousBackups",
+                         "UpdateContinuousBackups"}
 ALLOWED["dynamodb"] |= {"UpdateTable", "ExecuteStatement", "BatchExecuteStatement", "ExecuteTransaction",
                         "DescribeStream", "GetShardIterator", "GetRecords", "ListStreams"}
 STREAM_OPS = ("DescribeStream", "GetShardIterator", "GetRecords", "ListStreams")      # sent with the dynamodbstreams client
@@ -122,6 +125,8 @@ def _resolve(value, names: dict, results: list):
 def _check_tables(params, allowed: set):
     """Every table a DynamoDB call names (also inside batch and transact requests) must belong to the scenario."""
     found = set()
+    if params.get("ResourceArn") is not None:             # pass 5: tagging names the table by ARN
+        found.add(str(params["ResourceArn"]).split(":table/", 1)[-1].split("/")[0])
     for key in ("RequestItems",):
         found |= set((params.get(key) or {}).keys())
     for item in params.get("TransactItems") or []:
@@ -278,7 +283,7 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
         if service == "s3" and op == "ListBuckets" and not any(str(params.get("Prefix", "")).startswith(n)
                                                                 for n in _owned(names)):
             raise NotAllowed("ListBuckets needs a Prefix of this scenario")
-        if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params:
+        if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params and not step.get("region"):
             params["CreateBucketConfiguration"] = {"LocationConstraint": REGION}
         if service == "dynamodb":
             _check_tables(params, set(names.values()))
@@ -324,13 +329,13 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
                     time.sleep(0.5)
             if real and service == "dynamodb" and op == "UpdateTable":
                 for _ in range(450):                        # an index is built or removed in the background: wait it out
-                    d = client.describe_table(TableName=params["TableName"])["Table"]
+                    d = sender.describe_table(TableName=params["TableName"])["Table"]
                     if d["TableStatus"] == "ACTIVE" and all(g.get("IndexStatus") == "ACTIVE"
                                                             for g in d.get("GlobalSecondaryIndexes") or []):
                         break
                     time.sleep(4)
             if real and service == "dynamodb" and op in ("CreateTable", "DeleteTable"):
-                client.get_waiter("table_exists" if op == "CreateTable" else "table_not_exists").wait(
+                sender.get_waiter("table_exists" if op == "CreateTable" else "table_not_exists").wait(
                     TableName=params["TableName"], WaiterConfig={"Delay": 2, "MaxAttempts": 60})
         except botocore.exceptions.ClientError as e:
             err = e.response.get("Error", {})
@@ -376,6 +381,8 @@ def mask(record: dict) -> dict:
         return QUEUE_HOST.sub("<endpoint>/", ACCOUNT.sub("<account>", s))
 
     def walk(v, key=None, parent=None):
+        if isinstance(v, dict) and v.get("ServerSideEncryption") == "aws:kms" and "ETag" in v:
+            v = {**v, "ETag": "<kms-etag>"}       # an SSE-KMS object's ETag is not the MD5 of its bytes: nothing to compare
         if isinstance(v, dict):
             if key == "Payload" and "$text" in v:       # a Lambda payload carries names and request ids: compare the text
                 v = {k: x for k, x in v.items() if k != "$md5"}

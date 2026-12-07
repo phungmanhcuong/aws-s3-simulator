@@ -64,9 +64,13 @@ Any other operation raises `NotSimulated`.
 | Multipart | part numbers, the 5 MB rule, part order, ETags of the form `md5-N`, listing with markers, completing twice |
 | Tagging | the 10-tag limit, key and value rules, the `aws:` prefix, tags given as a header string |
 | Storage classes | stored and returned; `GLACIER` and `DEEP_ARCHIVE` objects cannot be read or copied |
-| Bucket names | S3's rules for general purpose buckets: `InvalidBucketName`; the reserved suffixes `-s3alias` and `--ol-s3` are `AccessDenied` |
+| Bucket names | S3's rules for general purpose buckets: `InvalidBucketName`; the reserved suffixes `-s3alias`, `--ol-s3`, `.mrap`, `--table-s3` are `AccessDenied`; `--x-s3` (directory buckets) is `MalformedXML`; `-an` (account-regional namespace) is `MissingNamespaceHeader` |
 | ACLs | `ObjectOwnership` (`BucketOwnerEnforced` by default, also on `CreateBucket`) and Block Public Access decide: `AccessControlListNotSupported`, `AccessDenied` for public ACLs, `InvalidBucketAclWithObjectOwnership`; the order of the two checks differs by operation, as recorded |
-| `ExpectedBucketOwner` | on every operation: another account is `AccessDenied` (`403` on HEAD); a value that is not 12 digits is `InvalidBucketOwnerAWSAccountID` |
+| `ExpectedBucketOwner` | also `ExpectedSourceBucketOwner` on `CopyObject`; on every operation: another account is `AccessDenied` (`403` on HEAD); a value that is not 12 digits is `InvalidBucketOwnerAWSAccountID` |
+| Bucket location | a regional endpoint takes only its own region as `LocationConstraint` (none means us-east-1): otherwise `IllegalLocationConstraintException`; the us-east-1 endpoint takes any other region, refuses `us-east-1` itself (`InvalidLocationConstraint`), and answers 200 to re-creating a bucket you own in us-east-1 |
+| SSE-KMS | `ServerSideEncryption="aws:kms"` with the account's `aws/s3` key or `SSEKMSKeyId`, and `BucketKeyEnabled`, returned on put, get and head; the ETag of such an object is not the MD5 of its bytes, as on S3; `SSEKMSKeyId` without `aws:kms` is refused |
+| `DeleteObjects` | 1 to 1000 keys (`MalformedXML` otherwise); `ETag` conditions per key, `"*"` included; a condition on a missing key is `NoSuchKey` |
+| Multipart checksums | `ChecksumType` needs `ChecksumAlgorithm`; `COMPOSITE` with CRC64NVME and `FULL_OBJECT` with SHA1/SHA256 are refused; part checksums are checked against the bytes |
 | `ListBuckets` | `Prefix`, `MaxBuckets` (1 to 10000), `ContinuationToken`, `BucketRegion` (only the client's own region; another is `InvalidArgument`) |
 
 ## Errors

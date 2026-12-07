@@ -161,6 +161,7 @@ class Config:
         rules = (p.get("OwnershipControls") or {}).get("Rules") or []
         if not rules or any(r.get("ObjectOwnership") not in OWNERSHIP for r in rules):
             raise _err(400, "MalformedXML", MALFORMED)
+        self._ownership_change(b, rules)
         self._set(b, "ownership", copy.deepcopy(rules))
         b.__dict__["_ownership_deleted"] = False
         return 200, {}

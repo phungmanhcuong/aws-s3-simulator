@@ -1,0 +1,44 @@
+[
+ {
+  "name": "create_bucket_without_constraint_outside_us_east_1",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "IllegalLocationConstraintException",
+     "Message": "The unspecified location constraint is incompatible for the region specific endpoint this request was sent to."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidLocationConstraint",
+     "Message": "The specified location-constraint is not valid"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b2}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b2}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 409,
+    "error": {
+     "Code": "BucketAlreadyOwnedByYou",
+     "Message": "Your previous request to create the named bucket succeeded and you already own it."
+    }
+   }
+  ]
+ }
+]

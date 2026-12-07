@@ -17,8 +17,14 @@ All notable changes to this project are documented here. The format follows
 - Docs: [recipes](docs/recipes.md), [migrating](docs/migrating.md), [errors](docs/errors.md), [FAQ](docs/faq.md);
   every Python block in the guides runs in the tests.
 
+- From the Gemini review of the plan, each recorded on real S3 (`gemini_r5.json`, `location_0_3.json`): SSE-KMS,
+  `ExpectedSourceBucketOwner`, ACLs on `CopyObject` and `CreateMultipartUpload`, invalid canned ACLs, switching to
+  `BucketOwnerEnforced` with a granting bucket ACL, unsigned and header-mismatched presigned requests,
+  `DeleteObjects` limits and ETag rules, multipart checksum-type pairs and part checksums.
+
 ### Changed
-- A bucket name real S3 refuses is now refused (it used to be accepted).
+- A bucket name real S3 refuses is now refused (it used to be accepted), including the newer reserved suffixes.
+- `CreateBucket` follows S3's location-constraint rules per endpoint region (it used to accept any).
 - README: the stale 0.1.0 note is gone; `docs/limits.md` says the 0.2.0 held-out misses were fixed in 0.2.1.
 
 ## [0.2.1] - 2026-12-05

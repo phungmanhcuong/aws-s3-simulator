@@ -14,7 +14,7 @@ CANNED = ("private", "public-read", "public-read-write", "authenticated-read", "
 PUBLIC = ("public-read", "public-read-write", "authenticated-read")
 GROUP = "http://acs.amazonaws.com/groups/"
 GRANT_PARAMS = ("GrantFullControl", "GrantRead", "GrantReadACP", "GrantWrite", "GrantWriteACP", "AccessControlPolicy")
-RESERVED_SUFFIX = ("-s3alias", "--ol-s3")
+RESERVED_SUFFIX = ("-s3alias", "--ol-s3", ".mrap", "--table-s3")
 NOT_SUPPORTED = ("AccessControlListNotSupported", "The bucket does not allow ACLs")
 
 
@@ -41,8 +41,16 @@ def grants(acl: str) -> list:
 
 def check_bucket_name(name: str):
     """Real S3's naming rules for general purpose buckets; botocore already refuses characters outside [a-zA-Z0-9.-_]."""
+    if not 3 <= len(name) <= 63:                                # length first, then the suffixes (recorded)
+        raise _err(400, "InvalidBucketName", "The specified bucket is not valid.", BucketName=name)
     if name.endswith(RESERVED_SUFFIX):
         raise _err(403, "AccessDenied", "The requested bucket name ends with a reserved suffix")
+    if name.endswith("--x-s3"):                                 # a directory bucket name needs its own configuration
+        raise _err(400, "MalformedXML", "The XML you provided was not well-formed or did not validate against our "
+                                        "published schema")
+    if name.endswith("-an"):                                    # account-regional namespace buckets (recorded)
+        raise _err(400, "MissingNamespaceHeader", "The requested bucket is an account-regional namespace bucket, but your "
+                                                  "request is missing the required x-amz-bucket-namespace header.")
     ok = (3 <= len(name) <= 63 and re.fullmatch(r"[a-z0-9][a-z0-9.-]*[a-z0-9]", name) and ".." not in name
           and ".-" not in name and "-." not in name and not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", name)
           and not name.startswith(("xn--", "sthree-", "amzn-s3-demo-")))
@@ -77,6 +85,8 @@ class Acls:
             raise NotSimulated("explicit grants (Grant*, AccessControlPolicy) are not simulated; use a canned ACL")
         if acl is None:
             return grants("private")
+        if acl not in CANNED:
+            raise _err(400, "InvalidArgument", "")                # recorded with an empty message
         enforced = self._ownership(b) == "BucketOwnerEnforced"
         public = acl in PUBLIC and self._blocks_public_acls(b)
         if acl_call:
@@ -92,6 +102,12 @@ class Acls:
         return grants(acl)
 
     def _check_expected_owner(self, p: dict, head: bool):
+        source = p.get("CopySource")
+        if p.get("ExpectedSourceBucketOwner") is not None and source:
+            import urllib.parse
+            bucket = source.get("Bucket") if isinstance(source, dict) else \
+                urllib.parse.unquote(str(source).lstrip("/")).split("/", 1)[0]
+            self._check_expected_owner({"Bucket": bucket, "ExpectedBucketOwner": p["ExpectedSourceBucketOwner"]}, head)
         owner = p.get("ExpectedBucketOwner")
         if owner is None or p.get("Bucket") not in self.buckets:
             return
@@ -147,3 +163,10 @@ class Acls:
         if p.get("Prefix") is not None:
             out["Prefix"] = p["Prefix"]
         return 200, out
+
+    def _ownership_change(self, b, rules: list):
+        """Switching to BucketOwnerEnforced is refused while the bucket ACL grants more than the owner (recorded)."""
+        if rules and rules[0].get("ObjectOwnership") == "BucketOwnerEnforced" and \
+                len(b.__dict__.get("_grants") or grants("private")) > 1:
+            raise _err(400, "InvalidBucketAclWithObjectOwnership", "Bucket cannot have ACLs set with ObjectOwnership's "
+                                                                   "BucketOwnerEnforced setting")

@@ -1,0 +1,8 @@
+[
+ {"name": "create_bucket_without_constraint_outside_us_east_1", "service": "s3", "resources": {"b1": "bucket", "b2": "bucket"}, "steps": [
+  {"op": "CreateBucket", "params": {"Bucket": "${b1}"}, "region": "eu-west-1"},
+  {"op": "CreateBucket", "params": {"Bucket": "${b2}", "CreateBucketConfiguration": {"LocationConstraint": "us-east-1"}}, "region": "us-east-1"},
+  {"op": "CreateBucket", "params": {"Bucket": "${b2}", "CreateBucketConfiguration": {"LocationConstraint": "ap-southeast-1"}}},
+  {"op": "CreateBucket", "params": {"Bucket": "${b2}", "CreateBucketConfiguration": {"LocationConstraint": "ap-southeast-1"}}, "region": "us-east-1"}
+ ]}
+]

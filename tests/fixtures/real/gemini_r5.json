@@ -1,0 +1,709 @@
+[
+ {
+  "name": "canned_acl_edges",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": ""
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": ""
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutBucketOwnershipControls",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketAclWithObjectOwnership",
+     "Message": "Bucket cannot have ACLs set with ObjectOwnership's BucketOwnerEnforced setting"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      },
+      {
+       "Grantee": {
+        "Type": "Group",
+        "URI": "http://acs.amazonaws.com/groups/s3/LogDelivery"
+       },
+       "Permission": "WRITE"
+      },
+      {
+       "Grantee": {
+        "Type": "Group",
+        "URI": "http://acs.amazonaws.com/groups/s3/LogDelivery"
+       },
+       "Permission": "READ_ACP"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "jNwWgw=="
+     }
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:CopyObject on resource: \"arn:aws:s3:::${b1}/k\" because public ACLs are prevented by the BlockPublicAcls setting in S3 Block Public Access."
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "Bucket": "${b1}",
+     "Key": "m",
+     "UploadId": "<UploadId#1>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "more_reserved_bucket_names",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "The requested bucket name ends with a reserved suffix"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MalformedXML",
+     "Message": "The XML you provided was not well-formed or did not validate against our published schema"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "The requested bucket name ends with a reserved suffix"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "The requested bucket name ends with a reserved suffix"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketName",
+     "Message": "The specified bucket is not valid."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MissingNamespaceHeader",
+     "Message": "The requested bucket is an account-regional namespace bucket, but your request is missing the required x-amz-bucket-namespace header."
+    }
+   }
+  ]
+ },
+ {
+  "name": "expected_owner_on_a_missing_bucket_and_copy_source",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchBucket",
+     "Message": "The specified bucket does not exist"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchBucket",
+     "Message": "The specified bucket does not exist"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "404",
+     "Message": "Not Found"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "Access Denied"
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketOwnerAWSAccountID",
+     "Message": "The value of the expected bucket owner parameter must be an AWS Account ID... [12345]"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "403",
+     "Message": "Forbidden"
+    }
+   }
+  ]
+ },
+ {
+  "name": "unsigned_and_presigned_edge_requests",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "http:GET",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 403,
+     "Code": "AccessDenied",
+     "Message": "Access Denied"
+    }
+   },
+   {
+    "op": "http:PUT",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 403,
+     "Code": "AccessDenied",
+     "Message": "Access Denied"
+    }
+   },
+   {
+    "op": "presign:GetObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:GET",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 200,
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "Content-Type": "binary/octet-stream",
+     "Content-Length": "5",
+     "Body": "hello"
+    }
+   },
+   {
+    "op": "presign:PutObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:PUT",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 200,
+     "ETag": "\"6f8f57715090da2632453988d9a1501b\"",
+     "Content-Length": "0"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 1,
+     "ETag": "\"6f8f57715090da2632453988d9a1501b\"",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {
+      "k": "v"
+     }
+    }
+   },
+   {
+    "op": "presign:PutObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:PUT",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 403,
+     "Code": "SignatureDoesNotMatch",
+     "Message": "The request signature we calculated does not match the signature you provided. Check your key and signing method."
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_objects_limits_and_etags",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Errors": [
+      {
+       "Key": "k1",
+       "Code": "PreconditionFailed",
+       "Message": "At least one of the pre-conditions you specified did not hold"
+      },
+      {
+       "Key": "missing",
+       "Code": "NoSuchKey",
+       "Message": "The specified key does not exist."
+      }
+     ]
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Deleted": [
+      {
+       "Key": "k1"
+      }
+     ]
+    }
+   },
+   {
+    "op": "DeleteObjects",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "MalformedXML",
+     "Message": "The XML you provided was not well-formed or did not validate against our published schema"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multipart_checksum_type_pairs",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "The COMPOSITE checksum type cannot be used with the crc64nvme checksum algorithm."
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "The FULL_OBJECT checksum type cannot be used with the sha256 checksum algorithm."
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "ChecksumAlgorithm": "CRC32",
+     "ChecksumType": "FULL_OBJECT",
+     "Bucket": "${b1}",
+     "Key": "c",
+     "UploadId": "<UploadId#1>"
+    }
+   },
+   {
+    "op": "CreateMultipartUpload",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequest",
+     "Message": "The x-amz-checksum-type header can only be used with the x-amz-checksum-algorithm header."
+    }
+   },
+   {
+    "op": "UploadPart",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "BadDigest",
+     "Message": "The CRC32 you specified did not match the calculated checksum."
+    }
+   },
+   {
+    "op": "AbortMultipartUpload",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "location_constraints",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "IllegalLocationConstraintException",
+     "Message": "The us-east-1 location constraint is incompatible for the region specific endpoint this request was sent to."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "IllegalLocationConstraintException",
+     "Message": "The eu-west-1 location constraint is incompatible for the region specific endpoint this request was sent to."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "/${b2}",
+     "BucketArn": "arn:aws:s3:::${b2}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "/${b2}",
+     "BucketArn": "arn:aws:s3:::${b2}"
+    }
+   },
+   {
+    "op": "GetBucketLocation",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LocationConstraint": null
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "BucketArn": "arn:aws:s3:::${b2}",
+     "BucketRegion": "us-east-1",
+     "AccessPointAlias": false
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b3}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b3}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 409,
+    "error": {
+     "Code": "BucketAlreadyOwnedByYou",
+     "Message": "Your previous request to create the named bucket succeeded and you already own it."
+    }
+   },
+   {
+    "op": "DeleteBucket",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "sse_kms_round_trip",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "<kms-etag>",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "aws:kms",
+     "SSEKMSKeyId": "arn:aws:kms:ap-southeast-1:<account>:key/<uuid>",
+     "BucketKeyEnabled": true
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 1,
+     "ETag": "<kms-etag>",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "aws:kms",
+     "Metadata": {},
+     "SSEKMSKeyId": "arn:aws:kms:ap-southeast-1:<account>:key/<uuid>",
+     "BucketKeyEnabled": true
+    }
+   },
+   {
+    "op": "CopyObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ServerSideEncryption": "AES256",
+     "CopyObjectResult": {
+      "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+      "LastModified": "<date>",
+      "ChecksumType": "FULL_OBJECT",
+      "ChecksumCRC32": "jNwWgw=="
+     }
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 1,
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ContentType": "binary/octet-stream",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {}
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "Server Side Encryption with AWS KMS managed key requires HTTP header x-amz-server-side-encryption : aws:kms"
+    }
+   }
+  ]
+ }
+]

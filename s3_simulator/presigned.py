@@ -25,12 +25,14 @@ OPERATIONS = {"GET": "GetObject", "PUT": "PutObject", "HEAD": "HeadObject", "DEL
 
 
 def parse(url: str) -> tuple:
-    """(bucket, key, query) from a virtual-hosted or path-style S3 URL."""
+    """(bucket, key, query) from a virtual-hosted or path-style S3 URL (a bucket name may hold ".s3.")."""
+    import re
     u = urllib.parse.urlsplit(url)
     query = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
     host, path = u.hostname or "", urllib.parse.unquote(u.path)
-    if ".s3." in host or ".s3-" in host or host.endswith(".s3.amazonaws.com"):
-        return host.split(".s3", 1)[0], path.lstrip("/"), query
+    m = re.fullmatch(r"(.+)\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com", host)
+    if m and not re.fullmatch(r"s3(?:[.-][a-z0-9-]+)*", m.group(1)):
+        return m.group(1), path.lstrip("/"), query
     bucket, _, key = path.lstrip("/").partition("/")
     return bucket, key, query
 
@@ -57,8 +59,14 @@ def answer(sim, method: str, url: str, body: Optional[bytes] = None, headers: Op
     method, headers = method.upper(), {k.lower(): v for k, v in (headers or {}).items()}
     head = method == "HEAD"
     bucket, key, query = parse(url)
+    if "X-Amz-Signature" not in query and "Signature" not in query:       # not presigned: anonymous (recorded)
+        return error(403, "AccessDenied", "Access Denied", head)
     if expired(query, sim.engine.clock()):
         return error(403, "AccessDenied", "Request has expired", head)
+    signed = [h for h in query.get("X-Amz-SignedHeaders", "host").split(";") if h != "host"]
+    if any(h not in headers for h in signed):            # a header the URL was signed with is missing (recorded)
+        return error(403, "SignatureDoesNotMatch", "The request signature we calculated does not match the signature "
+                                                   "you provided. Check your key and signing method.", head)
     op = OPERATIONS.get(method)
     if op is None or not key:
         from .engine import NotSimulated

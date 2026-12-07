@@ -34,6 +34,11 @@ but objects do not expire. ACLs are the exception: what today's defaults refuse 
 
 Account `123456789012`; one canonical owner id for every bucket and object. All calls come from that account.
 
+## Why does `create_bucket` fail with `IllegalLocationConstraintException`?
+
+Real S3 does the same: a client in any region but us-east-1 must pass
+`CreateBucketConfiguration={"LocationConstraint": "<its region>"}`. Older versions of this simulator accepted the call.
+
 ## Why does my test fail with `InvalidBucketName`?
 
 Real S3 refuses that name too: 3 to 63 lowercase letters, digits, dots and hyphens, starting and ending with a letter

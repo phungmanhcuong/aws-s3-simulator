@@ -39,6 +39,9 @@ with Simulator():
 | read a `GLACIER` / `DEEP_ARCHIVE` object | `InvalidObjectState` | 403 |
 | a wrong `ContentMD5` or checksum | `BadDigest` | 400 |
 | a part under 5 MB that is not the last | `EntityTooSmall` (at completion) | 400 |
+| `create_bucket` without `CreateBucketConfiguration` from a client outside us-east-1 | `IllegalLocationConstraintException` | 400 |
+| more than 1000 keys in one `DeleteObjects` | `MalformedXML` | 400 |
+| a presigned URL used without a header it was signed with | `SignatureDoesNotMatch` (HTTP) | 403 |
 
 `DeleteObjects` does not raise for a key it could not delete: check its `Errors` list.
 
