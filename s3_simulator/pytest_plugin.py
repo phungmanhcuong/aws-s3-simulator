@@ -6,7 +6,8 @@
         assert [name for name, _ in s3_simulator.calls] == ["CreateBucket", "PutObject"]
 
 `s3_simulator` is a started Simulator, stopped after the test. `s3_client` is a boto3 S3 client in us-east-1 with
-dummy credentials, answered by that simulator. The AWS_* variables are set to dummy values for the test, so code that
+dummy credentials, answered by that simulator. AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION and AWS_REGION are set to
+dummy values for the test (AWS_PROFILE, AWS_DEFAULT_PROFILE, AWS_SESSION_TOKEN, AWS_ENDPOINT_URL removed), so code that
 makes its own client does not look for real credentials.
 """
 import pytest
@@ -16,10 +17,10 @@ import pytest
 def s3_simulator(monkeypatch):
     from .hook import Simulator
     for name, value in (("AWS_ACCESS_KEY_ID", "testing"), ("AWS_SECRET_ACCESS_KEY", "testing"),
-                        ("AWS_DEFAULT_REGION", "us-east-1")):
+                        ("AWS_DEFAULT_REGION", "us-east-1"), ("AWS_REGION", "us-east-1")):   # AWS_REGION wins if set
         monkeypatch.setenv(name, value)
-    monkeypatch.delenv("AWS_PROFILE", raising=False)
-    monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
+    for name in ("AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_SESSION_TOKEN", "AWS_ENDPOINT_URL"):
+        monkeypatch.delenv(name, raising=False)
     with Simulator() as sim:
         yield sim
 

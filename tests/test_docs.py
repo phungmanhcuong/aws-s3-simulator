@@ -75,7 +75,9 @@ def test_every_python_block_runs(page, tmp_path):
         if re.search(r"^def test_", code, re.M):
             path = tmp_path / f"test_block_{i}.py"
             path.write_text(code + "\n")
-            run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "s3_simulator.pytest_plugin", str(path)],
+            from conftest import PLUGIN_INSTALLED
+            plugin = [] if PLUGIN_INSTALLED else ["-p", "s3_simulator.pytest_plugin"]
+            run = subprocess.run([sys.executable, "-m", "pytest", "-q", *plugin, str(path)],
                                  capture_output=True, text=True, cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(ROOT)})
             assert run.returncode == 0, f"{page} block {i}:\n{run.stdout[-1500:]}"
             continue
