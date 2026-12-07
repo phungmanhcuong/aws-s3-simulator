@@ -2,20 +2,21 @@
 
 ## Not simulated
 
-Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: ACLs, customer-provided
-encryption keys, replication, notifications, website configuration, Object Lock and legal holds, Select, inventory,
-analytics, access points, presigned URLs, `RestoreObject`, and `GetObjectAttributes` (real S3 refused it for the
-account the recordings were made with, so its answers could not be recorded).
+Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: explicit ACL grants
+(canned ACLs are simulated), customer-provided encryption keys, replication, notifications, website configuration,
+Object Lock and legal holds, Select, inventory, analytics, access points, presigned POST (`generate_presigned_post`),
+`RestoreObject`, and `GetObjectAttributes` (real S3 refused it for the account the recordings were made with, so its
+answers could not be recorded). aiobotocore / aioboto3 / s3fs clients are not answered ([FAQ](faq.md)).
 
 ## Simulated with a difference
 
 | Topic | Difference |
 |---|---|
-| Permissions | There are none: every call is allowed. `AccessDenied` is never returned |
+| Permissions | There are no IAM or bucket policies: every call is allowed, except what today's ACL defaults, Block Public Access and `ExpectedBucketOwner` refuse (recorded) |
+| Presigned URLs | answered through `sim.http()` or `sim.requests_adapter()` only; the expiry is checked, the signature is not |
 | `PutBucketVersioning` with `MFA` | Always `NotDeviceOwnerError`: no MFA device belongs to the simulated account |
 | Regions | A bucket remembers its region, but any client reaches any bucket; there are no redirects |
 | `CreateBucket` response | Recorded in ap-southeast-1 only; the `Location` of a us-east-1 bucket was not recorded |
-| Bucket names | Not validated (the recordings use generated names) |
 | Consistency and time | Every call takes effect at once. `LastModified` comes from the clock you pass |
 | Opaque values | Version ids, upload ids and continuation tokens have another form than real ones |
 | Size | Objects live in memory. Multipart checksums (CRC64NVME) are computed in pure Python: about 2 s per 5 MB |
@@ -29,9 +30,9 @@ account the recordings were made with, so its answers could not be recorded).
 Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
 not fitted.
 
-**0.2.0** (`holdout_c.json`, 40 scenarios; 4 differ):
+**0.2.0** (`holdout_c.json`, 40 scenarios; 4 differed when scored; all fixed in 0.2.1):
 
-| Topic | Real S3 | The simulator |
+| Topic | Real S3 | 0.2.0 |
 |---|---|---|
 | `UploadPartCopy` from a source named with its `VersionId` | the part is copied | `NoSuchKey` |
 | `CompleteMultipartUpload` of an upload created with a SHA-256 checksum, without part checksums | `InvalidRequest`: "The complete request must include the checksum for each part" | completed |

@@ -38,6 +38,13 @@ What botocore still does, so code behaves as against AWS:
 list of versions, oldest first; the last one is the current version, which may be a delete marker. Every operation is
 one method, `op_<OperationName>`, that returns the HTTP status and the parsed response or raises `S3Error`.
 
+## Presigned URLs
+
+A presigned URL is made by botocore without a call, and fetched by an HTTP client the simulator does not hook.
+`Simulator.http()` parses the URL (bucket, key, query), checks the expiry on the clock, and runs the operation the
+method names through the same engine, then shapes the answer as S3's HTTP response. Recorded on real S3 with the
+same scenario steps (`presign`, then `http`), so the HTTP answers are checked like any other call.
+
 ## From real S3 to tests
 
 1. A **scenario** is data: a list of operations with their parameters (`tests/fixtures/scenarios`). Later steps can
@@ -56,8 +63,12 @@ Each such file was scored once before the engine was changed for it; those first
 
 ```text
 s3_simulator/
-  hook.py        the botocore hook and the Simulator class
-  engine.py      the S3 engine
+  hook.py           the botocore hook and the Simulator class (http, reset, fail_next)
+  engine.py         the S3 engine: buckets, objects, versions, multipart, listing, checksums, the Clock
+  config.py         bucket configurations: policy, CORS, lifecycle, encryption, public access block, ownership
+  acl.py            ACLs, ListBuckets, bucket names, ExpectedBucketOwner
+  presigned.py      presigned URLs: Simulator.http() and the requests adapter
+  pytest_plugin.py  the s3_simulator and s3_client fixtures (pytest11 entry point)
 tests/
   fixtures/scenarios/   the scenarios
   fixtures/real/        what real S3 answered

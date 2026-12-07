@@ -28,7 +28,9 @@ class Simulator:
 
     def __init__(self, clock=None):
         self.engine = Engine(clock=clock)
+        self.clock = self.engine.clock       # a Clock (advance(seconds)), or the function you gave
         self.calls: list = []
+        self._failures: list = []          # (operation or "*", S3Error) for fail_next
         self._clients: list = []
         self._original = None
 
@@ -63,6 +65,31 @@ class Simulator:
 
     __enter__ = start
 
+    # -- for tests
+    def http(self, method: str, url: str, body: "bytes | None" = None, headers: "dict | None" = None):
+        """Answer an HTTP request for a presigned URL (GET, PUT, HEAD, DELETE of an object) as real S3 would:
+        `HttpResponse(status, headers, body)`. The expiry is checked on the simulator's clock, the signature is not."""
+        from .presigned import answer
+        return answer(self, method, url, body, headers)
+
+    handle_http = http
+
+    def requests_adapter(self):
+        """A `requests` transport adapter that sends every request to `http()`: `session.mount("https://", adapter)`."""
+        from .presigned import requests_adapter
+        return requests_adapter(self)
+
+    def fail_next(self, operation: str = "*", code: str = "SlowDown", message: str = "Please reduce your request rate.",
+                  status: int = 503, times: int = 1):
+        """Make the next call (of this operation, or any with "*") fail with this error, before it reaches a bucket."""
+        self._failures += [(operation, S3Error(status, code, message))] * times
+
+    def reset(self):
+        """Drop every bucket, object, upload and recorded call; keep the clock."""
+        self.engine = Engine(clock=self.engine.clock)
+        self.calls.clear()
+        self._failures.clear()
+
     def __exit__(self, *exc):
         self.stop()
 
@@ -90,6 +117,10 @@ class Simulator:
         request_id = uuid.uuid4().hex[:16].upper()
         meta = {"RequestId": request_id, "HostId": uuid.uuid4().hex, "HTTPHeaders": {}, "RetryAttempts": 0}
         try:
+            failure = next((f for f in self._failures if f[0] in ("*", model.name)), None)
+            if failure is not None:
+                self._failures.remove(failure)
+                raise failure[1]
             status, parsed = self.engine.call(model.name, api, request)
         except S3Error as e:
             status, parsed = e.status, {"Error": {"Code": e.code, "Message": e.message, **e.extra}}

@@ -8,22 +8,43 @@ Simulator(clock=None)
 
 | Member | Meaning |
 |---|---|
-| `clock` | A function returning a timezone-aware `datetime`; used for `LastModified` and `Initiated`. Default: the current time |
+| `clock` | A `Clock` (call it for the time; `advance(seconds)` moves it), or the function returning an aware `datetime` you passed. Gives `LastModified`, `Initiated`, bucket creation dates, and presigned-URL expiry |
 | `start()` / `stop()` | Begin and end serving S3 calls; also `with Simulator():` |
-| `calls` | The calls served so far: `[(operation name, parameters), ...]` |
-| `engine` | The in-memory state (`engine.buckets`), for assertions in tests |
+| `calls` | The calls served so far: `[(operation name, parameters), ...]`, presigned requests included |
+| `http(method, url, body=None, headers=None)` | Answer an HTTP request for a presigned URL: `HttpResponse(status, headers, body)`. See below |
+| `requests_adapter()` | A `requests` transport adapter that sends every request to `http()` |
+| `reset()` | Drop every bucket, object, upload, pending `fail_next` and recorded call; keep the clock |
+| `fail_next(operation="*", code="SlowDown", message=..., status=503, times=1)` | Make the next call of that operation (any, with `"*"`) fail with this error, before it reaches a bucket |
+| `engine` | The in-memory state (`engine.buckets`); internal, may change between versions |
 
-Only the `s3` service is served. Other services' clients are not touched.
+Only the `s3` service is served. Other services' clients are not touched. The account is `123456789012`.
+
+Public names: `from s3_simulator import Simulator, Clock, HttpResponse, NotSimulated, S3Error`.
+
+### Presigned URLs
+
+`http()` takes a URL made by `generate_presigned_url` for `get_object`, `put_object`, `head_object` or
+`delete_object`, virtual-hosted or path-style, SigV4 or SigV2. It checks the expiry (`X-Amz-Date` +
+`X-Amz-Expires`, or `Expires`) on the simulator's clock, then answers as the operation would: status, `ETag`,
+`Content-Type`, `Content-Length`, the body, and S3's XML error body (`<Code>`, `<Message>`) on failure (none on
+HEAD). `response-*` query parameters apply. A PUT reads `Content-Type` and `x-amz-meta-*` from the headers. The
+signature is not checked. Other methods, and URLs without a key, raise `NotSimulated`.
+
+### pytest fixtures
+
+Registered by the `pytest11` entry point: `s3_simulator` (a started `Simulator`, with dummy AWS credentials and
+region us-east-1 in the environment for the test) and `s3_client` (a boto3 client answered by it).
 
 ## Operations
 
 | Area | Operations |
 |---|---|
-| Buckets | `CreateBucket`, `DeleteBucket`, `HeadBucket`, `GetBucketLocation` |
+| Buckets | `CreateBucket`, `DeleteBucket`, `HeadBucket`, `GetBucketLocation`, `ListBuckets` |
 | Objects | `PutObject`, `GetObject`, `HeadObject`, `DeleteObject`, `DeleteObjects`, `CopyObject` |
 | Listing | `ListObjectsV2`, `ListObjects`, `ListObjectVersions` |
 | Multipart | `CreateMultipartUpload`, `UploadPart`, `UploadPartCopy`, `CompleteMultipartUpload`, `AbortMultipartUpload`, `ListParts`, `ListMultipartUploads` |
 | Versioning | `PutBucketVersioning`, `GetBucketVersioning` |
+| ACLs | `GetBucketAcl`, `PutBucketAcl`, `GetObjectAcl`, `PutObjectAcl` (canned ACLs; explicit grants raise `NotSimulated`) |
 | Tagging | `PutObjectTagging`, `GetObjectTagging`, `DeleteObjectTagging`, `PutBucketTagging`, `GetBucketTagging`, `DeleteBucketTagging` |
 | Bucket configuration | `PutBucketPolicy`, `GetBucketPolicy`, `DeleteBucketPolicy`, `PutBucketCors`, `GetBucketCors`, `DeleteBucketCors`, `PutBucketLifecycleConfiguration`, `GetBucketLifecycleConfiguration`, `DeleteBucketLifecycle`, `PutBucketEncryption`, `GetBucketEncryption`, `DeleteBucketEncryption`, `PutPublicAccessBlock`, `GetPublicAccessBlock`, `DeletePublicAccessBlock`, `PutBucketOwnershipControls`, `GetBucketOwnershipControls`, `DeleteBucketOwnershipControls` (stored and returned as recorded; policies and CORS rules are not enforced) |
 
@@ -34,18 +55,24 @@ Any other operation raises `NotSimulated`.
 | Behaviour | Notes |
 |---|---|
 | Versioning | never enabled, Enabled, Suspended; the `null` version; delete markers; deleting versions and markers |
-| Conditional requests | `IfMatch`, `IfNoneMatch` on get and head; `IfNoneMatch="*"` on put; `CopySourceIfMatch`, `CopySourceIfNoneMatch` |
+| Conditional requests | `IfMatch`, `IfNoneMatch`, `IfModifiedSince`, `IfUnmodifiedSince` on get and head; `IfNoneMatch="*"` and `IfMatch` on put, copy and multipart completion; `IfMatch` on delete; `CopySourceIfMatch`, `CopySourceIfNoneMatch` |
 | Ranges and parts | `bytes=a-b`, `bytes=a-`, `bytes=-n`, with real S3's rules for ranges it ignores; `PartNumber` on get and head, for multipart and ordinary objects |
-| Checksums | CRC32 (the SDK default), SHA1, SHA256, CRC64NVME for multipart objects; wrong and malformed values rejected |
+| Checksums | CRC32 (the SDK default), CRC32C, SHA1, SHA256, CRC64NVME (S3's default when none is sent), full-object and composite multipart checksums; wrong and malformed values rejected |
 | Content-MD5 | wrong and malformed values rejected |
 | Metadata and headers | keys lower-cased, values trimmed, the 2 KB limit, `Cache-Control` and the other content headers, `Response*` overrides |
 | Listing | prefix, delimiter, common prefixes, paging tokens, `StartAfter`, `EncodingType=url`, key and version markers |
 | Multipart | part numbers, the 5 MB rule, part order, ETags of the form `md5-N`, listing with markers, completing twice |
 | Tagging | the 10-tag limit, key and value rules, the `aws:` prefix, tags given as a header string |
 | Storage classes | stored and returned; `GLACIER` and `DEEP_ARCHIVE` objects cannot be read or copied |
+| Bucket names | S3's rules for general purpose buckets: `InvalidBucketName`; the reserved suffixes `-s3alias` and `--ol-s3` are `AccessDenied` |
+| ACLs | `ObjectOwnership` (`BucketOwnerEnforced` by default, also on `CreateBucket`) and Block Public Access decide: `AccessControlListNotSupported`, `AccessDenied` for public ACLs, `InvalidBucketAclWithObjectOwnership`; the order of the two checks differs by operation, as recorded |
+| `ExpectedBucketOwner` | on every operation: another account is `AccessDenied` (`403` on HEAD); a value that is not 12 digits is `InvalidBucketOwnerAWSAccountID` |
+| `ListBuckets` | `Prefix`, `MaxBuckets` (1 to 10000), `ContinuationToken`, `BucketRegion` (only the client's own region; another is `InvalidArgument`) |
 
 ## Errors
 
 Errors are raised by botocore as `ClientError` (or the modeled subclass such as `NoSuchKey`), with the error code,
 message and HTTP status real S3 returned for the same call. A `HEAD` call has no error body on real S3, so its code
 is the status (`"404"`), as with real S3.
+
+More in [errors](errors.md).

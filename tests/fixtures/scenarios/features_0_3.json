@@ -1,0 +1,616 @@
+[
+ {
+  "name": "acls_on_a_bucket_owner_enforced_bucket",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b2": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "bucket-owner-full-control"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "Body": {
+      "$bytes": "y"
+     },
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k3",
+     "Body": {
+      "$bytes": "y"
+     },
+     "ACL": "bucket-owner-full-control"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k4",
+     "Body": {
+      "$bytes": "y"
+     },
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}",
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b2}",
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b2}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "acls_with_object_writer_ownership",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "ObjectOwnership": "ObjectWriter"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "x"
+     },
+     "ACL": "private"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "Body": {
+      "$bytes": "x"
+     },
+     "ACL": "public-read"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "authenticated-read"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ACL": "bucket-owner-read"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "params": {
+     "Bucket": "${b1}",
+     "ACL": "log-delivery-write"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_buckets_by_prefix_and_pages",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket",
+   "b10": "bucket",
+   "b11": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b10}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b11}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 2
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 2,
+     "ContinuationToken": "${4.ContinuationToken}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b10}",
+     "BucketRegion": "ap-southeast-1"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b10}",
+     "BucketRegion": "us-east-1"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b11}x"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 0
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "params": {
+     "Prefix": "${b1}",
+     "MaxBuckets": 10001
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_names_that_are_refused",
+  "service": "s3",
+  "resources": {},
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-UPPER-case"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-two..dots"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-under_score"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-ends-with-dash-"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-dot.-dash"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-ends--x-s3alias"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-ends--ol-s3"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "simtest-space here"
+    }
+   }
+  ]
+ },
+ {
+  "name": "expected_bucket_owner_that_does_not_match",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "Body": {
+      "$bytes": "x"
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k2",
+     "Body": {
+      "$bytes": "x"
+     },
+     "ExpectedBucketOwner": "111122223333"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ExpectedBucketOwner": "111122223333"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k",
+     "ExpectedBucketOwner": "111122223333"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "111122223333"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "params": {
+     "Bucket": "${b1}",
+     "ExpectedBucketOwner": "111122223333"
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "missing",
+     "ExpectedBucketOwner": "111122223333"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "k3",
+     "Body": {
+      "$bytes": "x"
+     },
+     "ExpectedBucketOwner": "12345"
+    }
+   }
+  ]
+ },
+ {
+  "name": "presigned_get_put_and_expiry",
+  "service": "s3",
+  "resources": {
+   "b1": "bucket"
+  },
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "params": {
+     "Bucket": "${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a.txt",
+     "Body": {
+      "$bytes": "hello"
+     },
+     "ContentType": "text/plain"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "a.txt"
+     },
+     "expires": 60
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${2.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "missing.txt"
+     },
+     "expires": 60
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${4.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "PutObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "up.txt"
+     },
+     "expires": 60
+    }
+   },
+   {
+    "http": {
+     "method": "PUT",
+     "url": "${6.url}",
+     "body": "uploaded",
+     "headers": {
+      "Content-Type": "text/plain"
+     }
+    }
+   },
+   {
+    "op": "GetObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "up.txt"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "a.txt"
+     },
+     "expires": 2
+    }
+   },
+   {
+    "sleep": 4
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${9.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "GetObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "a.txt",
+      "ResponseContentType": "application/json"
+     },
+     "expires": 60
+    }
+   },
+   {
+    "http": {
+     "method": "GET",
+     "url": "${12.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "HeadObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "a.txt"
+     },
+     "expires": 60
+    }
+   },
+   {
+    "http": {
+     "method": "HEAD",
+     "url": "${14.url}"
+    }
+   },
+   {
+    "presign": {
+     "op": "DeleteObject",
+     "params": {
+      "Bucket": "${b1}",
+      "Key": "a.txt"
+     },
+     "expires": 60
+    }
+   },
+   {
+    "http": {
+     "method": "DELETE",
+     "url": "${16.url}"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "params": {
+     "Bucket": "${b1}",
+     "Key": "a.txt"
+    }
+   }
+  ]
+ }
+]

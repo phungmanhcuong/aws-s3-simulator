@@ -1,0 +1,846 @@
+[
+ {
+  "name": "acls_on_a_bucket_owner_enforced_bucket",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:PutObjectAcl on resource: \"arn:aws:s3:::${b1}/k\" because public ACLs are prevented by the BlockPublicAcls setting in S3 Block Public Access."
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "AccessControlListNotSupported",
+     "Message": "The bucket does not allow ACLs"
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "AccessControlListNotSupported",
+     "Message": "The bucket does not allow ACLs"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "AccessControlListNotSupported",
+     "Message": "The bucket does not allow ACLs"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"415290769594460e2e485922904f345d\"",
+     "ChecksumCRC32": "+9smFQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"415290769594460e2e485922904f345d\"",
+     "ChecksumCRC32": "+9smFQ==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "AccessControlListNotSupported",
+     "Message": "The bucket does not allow ACLs"
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:PutBucketAcl on resource: \"arn:aws:s3:::${b1}\" because public ACLs are prevented by the BlockPublicAcls setting in S3 Block Public Access."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketAclWithObjectOwnership",
+     "Message": "Bucket cannot have ACLs set with ObjectOwnership's BucketOwnerEnforced setting"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b2}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b2}"
+    }
+   },
+   {
+    "op": "GetBucketAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "acls_with_object_writer_ownership",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "GetBucketOwnershipControls",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "OwnershipControls": {
+      "Rules": [
+       {
+        "ObjectOwnership": "ObjectWriter"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "GetObjectAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:PutObject on resource: \"arn:aws:s3:::${b1}/k2\" because public ACLs are prevented by the BlockPublicAcls setting in S3 Block Public Access."
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "User: arn:aws:iam::<account>:root is not authorized to perform: s3:PutObjectAcl on resource: \"arn:aws:s3:::${b1}/k\" because public ACLs are prevented by the BlockPublicAcls setting in S3 Block Public Access."
+    }
+   },
+   {
+    "op": "PutObjectAcl",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetObjectAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutBucketAcl",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetBucketAcl",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Grants": [
+      {
+       "Grantee": {
+        "ID": "<owner>",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      },
+      {
+       "Grantee": {
+        "Type": "Group",
+        "URI": "http://acs.amazonaws.com/groups/s3/LogDelivery"
+       },
+       "Permission": "WRITE"
+      },
+      {
+       "Grantee": {
+        "Type": "Group",
+        "URI": "http://acs.amazonaws.com/groups/s3/LogDelivery"
+       },
+       "Permission": "READ_ACP"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_buckets_by_prefix_and_pages",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}0.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}0"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}1.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}1"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Buckets": [
+      {
+       "Name": "${b1}",
+       "CreationDate": "<date>",
+       "BucketRegion": "ap-southeast-1",
+       "BucketArn": "arn:aws:s3:::${b1}"
+      },
+      {
+       "Name": "${b1}0",
+       "CreationDate": "<date>",
+       "BucketRegion": "ap-southeast-1",
+       "BucketArn": "arn:aws:s3:::${b1}0"
+      },
+      {
+       "Name": "${b1}1",
+       "CreationDate": "<date>",
+       "BucketRegion": "ap-southeast-1",
+       "BucketArn": "arn:aws:s3:::${b1}1"
+      }
+     ],
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Prefix": "${b1}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Buckets": [
+      {
+       "Name": "${b1}",
+       "CreationDate": "<date>",
+       "BucketRegion": "ap-southeast-1",
+       "BucketArn": "arn:aws:s3:::${b1}"
+      },
+      {
+       "Name": "${b1}0",
+       "CreationDate": "<date>",
+       "BucketRegion": "ap-southeast-1",
+       "BucketArn": "arn:aws:s3:::${b1}0"
+      }
+     ],
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "ContinuationToken": "<CToken#1>",
+     "Prefix": "${b1}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Buckets": [
+      {
+       "Name": "${b1}1",
+       "CreationDate": "<date>",
+       "BucketRegion": "ap-southeast-1",
+       "BucketArn": "arn:aws:s3:::${b1}1"
+      }
+     ],
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Prefix": "${b1}"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Buckets": [
+      {
+       "Name": "${b1}0",
+       "CreationDate": "<date>",
+       "BucketRegion": "ap-southeast-1",
+       "BucketArn": "arn:aws:s3:::${b1}0"
+      }
+     ],
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Prefix": "${b1}0"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "Requests with bucket-region specified must be made to the corresponding regional endpoint"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Buckets": [],
+     "Owner": {
+      "ID": "<owner>"
+     },
+     "Prefix": "${b1}1x"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid value for parameter MaxBuckets, value: 0, valid min value: 1"
+    }
+   },
+   {
+    "op": "ListBuckets",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidArgument",
+     "Message": "Argument max-buckets must be an integer between 1 and 10000"
+    }
+   }
+  ]
+ },
+ {
+  "name": "bucket_names_that_are_refused",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketName",
+     "Message": "The specified bucket is not valid."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketName",
+     "Message": "The specified bucket is not valid."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketName",
+     "Message": "The specified bucket is not valid."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketName",
+     "Message": "The specified bucket is not valid."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketName",
+     "Message": "The specified bucket is not valid."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketName",
+     "Message": "The specified bucket is not valid."
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "The requested bucket name ends with a reserved suffix"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "The requested bucket name ends with a reserved suffix"
+    }
+   },
+   {
+    "op": "CreateBucket",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid bucket name \"simtest-space here\": Bucket name must match the regex \"^[a-zA-Z0-9.\\-_]{1,255}$\" or be an ARN matching the regex \"^arn:(aws).*:(s3|s3-object-lambda):[a-z\\-0-9]*:[0-9]{12}:accesspoint[/:][a-zA-Z0-9\\-.]{1,63}$|^arn:(aws).*:s3-outposts:[a-z\\-0-9]+:[0-9]"
+    }
+   }
+  ]
+ },
+ {
+  "name": "expected_bucket_owner_that_does_not_match",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"9dd4e461268c8034f5c8564e155c67a6\"",
+     "ChecksumCRC32": "jNwWgw==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "Access Denied"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "Access Denied"
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "403",
+     "Message": "Forbidden"
+    }
+   },
+   {
+    "op": "HeadBucket",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "403",
+     "Message": "Forbidden"
+    }
+   },
+   {
+    "op": "ListObjectsV2",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "Access Denied"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": false,
+    "status": 403,
+    "error": {
+     "Code": "AccessDenied",
+     "Message": "Access Denied"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidBucketOwnerAWSAccountID",
+     "Message": "The value of the expected bucket owner parameter must be an AWS Account ID... [12345]"
+    }
+   }
+  ]
+ },
+ {
+  "name": "presigned_get_put_and_expiry",
+  "service": "s3",
+  "steps": [
+   {
+    "op": "CreateBucket",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Location": "http://${b1}.s3.amazonaws.com/",
+     "BucketArn": "arn:aws:s3:::${b1}"
+    }
+   },
+   {
+    "op": "PutObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "ChecksumCRC32": "NhCmhg==",
+     "ChecksumType": "FULL_OBJECT",
+     "ServerSideEncryption": "AES256"
+    }
+   },
+   {
+    "op": "presign:GetObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:GET",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 200,
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "Content-Type": "text/plain",
+     "Content-Length": "5",
+     "Body": "hello"
+    }
+   },
+   {
+    "op": "presign:GetObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:GET",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 404,
+     "Code": "NoSuchKey",
+     "Message": "The specified key does not exist."
+    }
+   },
+   {
+    "op": "presign:PutObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:PUT",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 200,
+     "ETag": "\"bf5f3461956c8f4ab9d7c0877c1505ad\"",
+     "Content-Length": "0"
+    }
+   },
+   {
+    "op": "GetObject",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AcceptRanges": "bytes",
+     "LastModified": "<date>",
+     "ContentLength": 8,
+     "ETag": "\"bf5f3461956c8f4ab9d7c0877c1505ad\"",
+     "ChecksumCRC64NVME": "WWdYE1umuZM=",
+     "ChecksumType": "FULL_OBJECT",
+     "ContentType": "text/plain",
+     "ServerSideEncryption": "AES256",
+     "Metadata": {},
+     "Body": {
+      "$len": 8,
+      "$md5": "bf5f3461956c8f4ab9d7c0877c1505ad",
+      "$text": "uploaded"
+     }
+    }
+   },
+   {
+    "op": "presign:GetObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "wait": 4.0
+   },
+   {
+    "op": "http:GET",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 403,
+     "Code": "AccessDenied",
+     "Message": "Request has expired"
+    }
+   },
+   {
+    "op": "presign:GetObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:GET",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 200,
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "Content-Type": "application/json",
+     "Content-Length": "5",
+     "Body": "hello"
+    }
+   },
+   {
+    "op": "presign:HeadObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:HEAD",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 200,
+     "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+     "Content-Type": "text/plain",
+     "Content-Length": "5"
+    }
+   },
+   {
+    "op": "presign:DeleteObject",
+    "ok": true,
+    "status": null,
+    "response": {}
+   },
+   {
+    "op": "http:DELETE",
+    "ok": true,
+    "status": null,
+    "response": {
+     "status": 204
+    }
+   },
+   {
+    "op": "HeadObject",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "404",
+     "Message": "Not Found"
+    }
+   }
+  ]
+ }
+]

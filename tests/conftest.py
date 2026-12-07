@@ -22,10 +22,11 @@ def scenario_files() -> list:
 
 def replay(scenario: dict) -> dict:
     """Run one scenario in a fresh simulator and return its masked recording."""
-    with Simulator():
+    with Simulator() as sim:
         client = boto3.client("s3", region_name=simlab.REGION, aws_access_key_id="testing",
                               aws_secret_access_key="testing")
-        return simlab.mask(simlab.run(scenario, client))
+        client.__dict__["_http"] = sim.http           # presigned URLs are fetched from the simulator, never the network
+        return simlab.mask(simlab.run(scenario, client, clock=sim.clock))      # waits move the clock
 
 
 @pytest.fixture()
@@ -39,3 +40,5 @@ def s3():
 
 def load(kind: str, name: str) -> list:
     return json.loads((FIX / kind / name).read_text())
+
+pytest_plugins = ["s3_simulator.pytest_plugin"]

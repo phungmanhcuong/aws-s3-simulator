@@ -8,8 +8,9 @@
         s3.create_bucket(Bucket="demo", CreateBucketConfiguration={"LocationConstraint": "ap-southeast-1"})
         s3.put_object(Bucket="demo", Key="a.txt", Body=b"hello")
 """
-from .engine import Engine, S3Error
+from .engine import Clock, Engine, NotSimulated, S3Error
 from .hook import Simulator
+from .presigned import HttpResponse
 
-__version__ = "0.2.1"
-__all__ = ["Simulator", "Engine", "S3Error"]
+__version__ = "0.3.0"
+__all__ = ["Simulator", "Clock", "Engine", "S3Error", "NotSimulated", "HttpResponse"]

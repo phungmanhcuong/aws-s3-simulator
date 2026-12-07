@@ -1,5 +1,6 @@
 """The docs must not drift: links resolve, the README example is the file it shows and prints what the README says,
 generated parts equal what tools/gen_docs.py writes now, and the reference lists the operations the engine has."""
+import os
 import re
 import subprocess
 import sys
@@ -54,3 +55,28 @@ def test_reference_lists_exactly_the_operations_the_engine_has():
     section = text[text.index("## Operations"):text.index("## Behaviour covered")]
     listed = set(re.findall(r"`([A-Z][A-Za-z0-9]+)`", section)) - {"NotSimulated"}
     assert listed == have, f"only in docs: {sorted(listed - have)}; only in engine: {sorted(have - listed)}"
+
+
+GUIDES = ["README.md", "docs/getting-started.md", "docs/recipes.md", "docs/migrating.md", "docs/errors.md"]
+
+
+def python_blocks(page: str) -> list:
+    return re.findall(r"^```python\n(.*?)\n```", (ROOT / page).read_text(), re.S | re.M)
+
+
+@pytest.mark.parametrize("page", GUIDES)
+def test_every_python_block_runs(page, tmp_path):
+    """Blocks of one page share a namespace, in order (recipes start with a helper). A block that defines test_
+    functions is run by pytest with the package's fixtures; the README example is checked above."""
+    shared: dict = {}
+    for i, code in enumerate(python_blocks(page)):
+        if "<!-- file:" in code:
+            continue
+        if re.search(r"^def test_", code, re.M):
+            path = tmp_path / f"test_block_{i}.py"
+            path.write_text(code + "\n")
+            run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "s3_simulator.pytest_plugin", str(path)],
+                                 capture_output=True, text=True, cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(ROOT)})
+            assert run.returncode == 0, f"{page} block {i}:\n{run.stdout[-1500:]}"
+            continue
+        exec(compile(code, f"{page}#block{i}", "exec"), shared)

@@ -3,6 +3,24 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-07
+
+### Added
+- Presigned URLs: `Simulator.http()` and `Simulator.requests_adapter()` answer GET, PUT, HEAD and DELETE of an
+  object for a URL from `generate_presigned_url`, with the expiry checked on the clock (recorded on real S3).
+- `ListBuckets` with `Prefix`, `MaxBuckets`, `ContinuationToken`, `BucketRegion` (recorded).
+- ACLs: `GetBucketAcl`, `PutBucketAcl`, `GetObjectAcl`, `PutObjectAcl`, `ACL` on `PutObject` and `CreateBucket`,
+  `ObjectOwnership` on `CreateBucket`, refused as today's defaults refuse them (recorded).
+- Bucket naming rules (`InvalidBucketName`, reserved suffixes) and `ExpectedBucketOwner` (recorded).
+- `Clock` with `advance()`; `Simulator.reset()`, `Simulator.fail_next(...)` (default `SlowDown`); pytest fixtures
+  `s3_simulator` and `s3_client`; `NotSimulated` exported from the package.
+- Docs: [recipes](docs/recipes.md), [migrating](docs/migrating.md), [errors](docs/errors.md), [FAQ](docs/faq.md);
+  every Python block in the guides runs in the tests.
+
+### Changed
+- A bucket name real S3 refuses is now refused (it used to be accepted).
+- README: the stale 0.1.0 note is gone; `docs/limits.md` says the 0.2.0 held-out misses were fixed in 0.2.1.
+
 ## [0.2.1] - 2026-12-05
 
 ### Fixed
@@ -52,4 +70,7 @@ First version.
 - [docs/real-s3-findings.md](docs/real-s3-findings.md): the behaviours of real S3 the first engine got wrong.
 - Comparison with moto and LocalStack on the same recordings.
 
+[0.3.0]: https://github.com/phungmanhcuong/aws-s3-simulator/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/phungmanhcuong/aws-s3-simulator/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/phungmanhcuong/aws-s3-simulator/tree/v0.2.0
 [0.1.0]: https://github.com/phungmanhcuong/aws-s3-simulator/commits/main

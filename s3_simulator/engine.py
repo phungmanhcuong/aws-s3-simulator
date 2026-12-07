@@ -17,6 +17,7 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Optional
 
+from .acl import Acls, check_bucket_name
 from .config import Config
 
 STORAGE_CLASSES = {"STANDARD", "REDUCED_REDUNDANCY", "STANDARD_IA", "ONEZONE_IA", "INTELLIGENT_TIERING", "GLACIER",
@@ -29,6 +30,20 @@ class S3Error(Exception):
     def __init__(self, status: int, code: str, message: str, **extra):
         super().__init__(f"{code}: {message}")
         self.status, self.code, self.message, self.extra = status, code, message, extra
+
+
+class Clock:
+    """The simulator's time: the current UTC time plus whatever you add. Called, it returns an aware datetime;
+    `advance(seconds)` moves it, so a presigned URL can expire without sleeping."""
+
+    def __init__(self):
+        self.offset = 0.0
+
+    def __call__(self) -> datetime.datetime:
+        return datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=self.offset)
+
+    def advance(self, seconds: float):
+        self.offset += float(seconds)
 
 
 class NotSimulated(NotImplementedError):
@@ -234,16 +249,17 @@ HEADER_PARAMS = ("CacheControl", "ContentDisposition", "ContentEncoding", "Conte
                  "Expires")
 
 
-class Engine(Config):
+class Engine(Config, Acls):
     def __init__(self, clock=None):
         self.buckets: dict = {}
-        self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
+        self.clock = clock or Clock()
 
     # -- helpers
     def call(self, operation: str, params: dict, request: dict) -> tuple:
         method = getattr(self, "op_" + operation, None)
         if method is None:
             raise NotSimulated(f"s3.{operation} is not simulated")
+        self._check_expected_owner(params, head=operation in ("HeadObject", "HeadBucket"))
         return method(params, request)
 
     def _bucket(self, params: dict) -> Bucket:
@@ -333,11 +349,24 @@ class Engine(Config):
     # -- buckets
     def op_CreateBucket(self, p, request):
         name = p["Bucket"]
+        check_bucket_name(name)
         if name in self.buckets:
             raise S3Error(409, "BucketAlreadyOwnedByYou", "Your previous request to create the named bucket succeeded "
                                                           "and you already own it.", BucketName=name)
         region = (p.get("CreateBucketConfiguration") or {}).get("LocationConstraint") or "us-east-1"
-        self.buckets[name] = Bucket(name, region)
+        ownership = p.get("ObjectOwnership") or "BucketOwnerEnforced"
+        if ownership == "BucketOwnerEnforced" and (p.get("ACL") not in (None, "private") or
+                                                   any(p.get(k) for k in ("GrantFullControl", "GrantRead", "GrantReadACP",
+                                                                          "GrantWrite", "GrantWriteACP"))):
+            raise S3Error(400, "InvalidBucketAclWithObjectOwnership", "Bucket cannot have ACLs set with ObjectOwnership's "
+                                                                      "BucketOwnerEnforced setting")
+        b = Bucket(name, region)
+        b.__dict__["_created"] = self.clock()
+        if p.get("ObjectOwnership"):
+            self._set(b, "ownership", [{"ObjectOwnership": p["ObjectOwnership"]}])
+        if p.get("ACL"):
+            b.__dict__["_grants"] = self._acl_for_write(b, p, "CreateBucket", name, acl_call=False)
+        self.buckets[name] = b
         return 200, {"Location": f"http://{name}.s3.amazonaws.com/", "BucketArn": f"arn:aws:s3:::{name}"}
 
     def op_DeleteBucket(self, p, request):
@@ -437,7 +466,9 @@ class Engine(Config):
             if value != checksum(alg, data):
                 raise S3Error(400, "BadDigest", f"The {alg} you specified did not match the calculated checksum.")
             request = {**request, "checksum_algorithm": alg}
+        acl = self._acl_for_write(b, p, "PutObject", f"{b.name}/{p['Key']}", acl_call=False)
         v = self._store(b, self._make(b, p["Key"], data, p, request))
+        v.__dict__["_grants"] = acl
         out = {**self._expiration(b, v.key, v.last_modified), "ETag": v.etag,
                f"Checksum{v.checksum_algorithm}": v.checksum_value, "ChecksumType": v.checksum_type,
                "ServerSideEncryption": "AES256"}

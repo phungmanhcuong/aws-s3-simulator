@@ -34,6 +34,8 @@ ALLOWED = {
            "PutPublicAccessBlock", "GetPublicAccessBlock", "DeletePublicAccessBlock", "PutBucketOwnershipControls",
            "GetBucketOwnershipControls", "DeleteBucketOwnershipControls"},
 }
+# pass 5 (0.3.0): bucket listing by the scenario's prefix, ACLs on the scenario's own buckets
+ALLOWED["s3"] |= {"ListBuckets", "GetBucketAcl", "PutBucketAcl", "GetObjectAcl", "PutObjectAcl"}
 ALLOWED["dynamodb"] = {"CreateTable", "DeleteTable", "DescribeTable", "ListTables", "PutItem", "GetItem", "DeleteItem",
                        "UpdateItem", "Query", "Scan", "BatchWriteItem", "BatchGetItem", "TransactWriteItems",
                        "TransactGetItems", "UpdateTimeToLive", "DescribeTimeToLive"}
@@ -168,6 +170,35 @@ def _owned(names: dict) -> list:
     return [v for k, v in names.items() if k not in ("role", "account")]
 
 
+def _http_fetch(method: str, url: str, body, headers: dict):
+    """A plain HTTP request (real targets): status, headers, body bytes; HTTP errors are results."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+
+def client_in(client, region: str, config=None):
+    """A client of the same service and credentials in another region (cached on the client)."""
+    import boto3
+    cache = client.__dict__.setdefault("_region_clients", {})
+    if config is not None or region not in cache:
+        creds = client._request_signer._credentials
+        kw = {"region_name": region, **({"config": config} if config is not None else {})}
+        if creds is not None:
+            kw.update(aws_access_key_id=creds.access_key, aws_secret_access_key=creds.secret_key,
+                      aws_session_token=creds.token)
+        made = boto3.session.Session().client(client.meta.service_model.service_name, **kw)
+        if config is not None:
+            return made
+        cache[region] = made
+    return cache[region]
+
+
 def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = "") -> dict:
     """Run a scenario on a client; returns {"name", "steps": [{"op", "ok", "response"} | {"op", "error"}]} unmasked
     plus the names used. `real`: sleeps really and the calls are checked against the allow-list."""
@@ -188,6 +219,45 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
             results.append({})
             steps.append({"wait": secs})
             continue
+        if "presign" in step:            # pass 5: a presigned URL made by the client (no call), as {"url": ...}
+            ps = step["presign"]
+            if ps["op"] not in ALLOWED[service]:
+                raise NotAllowed(f"presign {ps['op']} is not on the allow-list")
+            params = _resolve(ps.get("params", {}), names, results)
+            if service == "s3" and params.get("Bucket") not in _owned(names):
+                raise NotAllowed("presign: not a bucket of this scenario")
+            from botocore.config import Config
+            signer = client.__dict__.get("_presign_client")
+            if signer is None:                # regional SigV4 URLs, as current SDKs make them (no global-endpoint 307)
+                signer = client.__dict__["_presign_client"] = client_in(client, client.meta.region_name, Config(
+                    signature_version="s3v4", s3={"addressing_style": "virtual"}))
+            url = signer.generate_presigned_url(xform_name(ps["op"]), Params=params, ExpiresIn=ps.get("expires", 60),
+                                                HttpMethod=ps.get("method"))
+            results.append({"url": url})
+            steps.append({"op": "presign:" + ps["op"], "ok": True, "status": None, "response": {}})
+            continue
+        if "http" in step:               # pass 5: fetch a presigned URL over HTTP (real) or through the simulator
+            h = _resolve(step["http"], names, results)
+            if not any(n in h["url"] for n in _owned(names)):
+                raise NotAllowed("http: not a URL of this scenario")
+            body = h.get("body", "").encode() if h.get("body") is not None else None
+            fetch = client.__dict__.get("_http") or _http_fetch
+            status, headers, raw = fetch(h["method"], h["url"], body, h.get("headers") or {})
+            out = {"status": status}
+            for k in ("ETag", "Content-Type", "Content-Length"):
+                v = {a.lower(): b for a, b in headers.items()}.get(k.lower())
+                if v is not None and not (k == "Content-Type" and status >= 300):
+                    out[k] = v
+            text = raw.decode("utf-8", "replace")
+            if status >= 300 and "<Code>" in text:
+                out["Code"] = re.search(r"<Code>(.*?)</Code>", text).group(1)
+                m = re.search(r"<Message>(.*?)</Message>", text)
+                out["Message"] = m.group(1) if m else None
+            elif h["method"] in ("GET",):
+                out["Body"] = text
+            results.append(out)
+            steps.append({"op": "http:" + h["method"], "ok": True, "status": None, "response": out})   # compared by value
+            continue
         op = step["op"]
         if op not in ALLOWED[service]:
             raise NotAllowed(f"{service}.{op} is not on the allow-list")
@@ -205,6 +275,9 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
                 given = given.rsplit("/", 1)[1]              # a table may be named by its ARN
             if key in params and given not in _owned(names) and not given.startswith(PREFIX):
                 raise NotAllowed(f"{op}: {key}={params[key]!r} is not a resource of this scenario")
+        if service == "s3" and op == "ListBuckets" and not any(str(params.get("Prefix", "")).startswith(n)
+                                                                for n in _owned(names)):
+            raise NotAllowed("ListBuckets needs a Prefix of this scenario")
         if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params:
             params["CreateBucketConfiguration"] = {"LocationConstraint": REGION}
         if service == "dynamodb":
@@ -231,6 +304,8 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
             if op == "ListStreams" and params.get("TableName") not in names.values():
                 raise NotAllowed("ListStreams needs a TableName of this scenario")
             sender = client.__dict__.get("_streams_client", client) if op in STREAM_OPS else client
+            if step.get("region"):                       # pass 5: a step may run in another region
+                sender = client_in(sender, step["region"])
             resp = getattr(sender, xform_name(op))(**params)
             meta = resp.pop("ResponseMetadata", {})
             plain = _plain(resp)
@@ -316,7 +391,7 @@ def mask(record: dict) -> dict:
                     .replace("Continuation", "C").replace("DeleteMarker", "")
                 k2 = k2 or "Marker"
                 return f"<{k2}#{seen[(k2, v)]}>"
-            if key in OWNER and parent in ("Owner", "Initiator"):
+            if key in OWNER and parent in ("Owner", "Initiator", "Grantee"):
                 return "<owner>"
             if key in ("SenderId",):
                 return "<sender>"

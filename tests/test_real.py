@@ -15,7 +15,9 @@ from conftest import FIX, load, replay, scenario_files
 FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 1.0, "gemini_r2b.json": 1.0, "fixes_0_2.json": 1.0, "features_0_2.json": 0.75,
           "holdout_a.json": 0.82, "holdout_b.json": 0.97,
           # the 0.2.0 held-out file: 36 of 40 with the engine frozen (docs/limits.md lists the misses)
-          "holdout_c.json": 1.0}
+          "holdout_c.json": 1.0,
+          # 0.3.0: ACLs, ListBuckets, bucket names, ExpectedBucketOwner, presigned URLs (recorded 2026-12-07)
+          "features_0_3.json": 1.0}
 
 
 @pytest.mark.parametrize("name", scenario_files())
@@ -50,6 +52,7 @@ def test_the_comparison_can_fail():
 def test_fixtures_hold_no_account_data():
     for path in FIX.rglob("*.json"):
         text = path.read_text()
-        assert not re.search(r"\b(?!0{12})\d{12}\b", text), f"12-digit number in {path.name}"
+        assert not re.search(r"\b(?!0{12}|111122223333)\d{12}\b", text), f"12-digit number in {path.name}"
         assert not re.search(r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}", text), f"access key pattern in {path.name}"
-        assert "simtest-" not in json.dumps(json.loads(text)).replace("simtest-<run>", ""), f"bucket name in {path.name}"
+        assert not re.search(r"\b[0-9a-f]{64}\b", text), f"canonical user id pattern in {path.name}"
+        assert not re.search(r"simtest-[0-9a-f]{10}-", json.dumps(json.loads(text))), f"bucket name in {path.name}"

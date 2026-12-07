@@ -28,13 +28,14 @@ and those recordings are the test suite.
 | 🪣 **boto3 unchanged** | Clients, the resource layer, paginators, `upload_fileobj`, modeled exceptions; clients made before the simulator started are served too |
 | 🎯 **Recorded from real S3** | Scenarios run on real Amazon S3, kept as fixtures; the tests replay every one |
 | 🧪 **Edge cases included** | Versioning with the `null` version and delete markers, multipart rules, conditional requests, ranges, tag and metadata limits, checksums |
+| 🔗 **Presigned URLs** | `sim.http()` and a `requests` adapter answer them as S3 does, with expiry on a clock you move |
 | 🚫 **No silent guesses** | An operation outside its scope raises `NotSimulated` with the operation's name |
 | ⚡ **In process** | A test starts in microseconds: no container to pull, no port to wait for |
 
 ## Installation
 
 ```bash
-pip install "aws-s3-simulator @ git+https://github.com/phungmanhcuong/aws-s3-simulator"
+pip install "aws-s3-simulator @ git+https://github.com/phungmanhcuong/aws-s3-simulator@v0.3.0"
 ```
 
 Python 3.10+. The only dependency is `boto3`.
@@ -75,16 +76,13 @@ get: NoSuchKey 404
 first version: b'a,b\n1,2\n'
 ```
 
-In pytest:
+In pytest the fixtures come with the package:
 
 ```python
-import boto3, pytest
-from s3_simulator import Simulator
-
-@pytest.fixture()
-def s3():
-    with Simulator():
-        yield boto3.client("s3", region_name="us-east-1", aws_access_key_id="test", aws_secret_access_key="test")
+def test_upload(s3_client, s3_simulator):
+    s3_client.create_bucket(Bucket="uploads")
+    s3_client.put_object(Bucket="uploads", Key="a.txt", Body=b"x")
+    assert [name for name, _ in s3_simulator.calls] == ["CreateBucket", "PutObject"]
 ```
 
 ## How it works
@@ -117,20 +115,24 @@ Held-out scenarios (40 scenarios, 415 calls; the engine was frozen before they w
 <!-- /scores -->
 
 > [!NOTE]
-> On the 151 scenarios the engine was developed and corrected on it agrees on 150. The held-out numbers above are
-> the ones to expect on calls nobody has recorded yet: most calls behave like real S3, and about 1 call in 13 differs
-> in some response value. Every difference is listed in the [comparison](docs/comparison.md).
+> The held-out numbers are the ones to expect on calls nobody has recorded yet. The numbers on the scenarios the
+> engine was developed and corrected on, and every difference, are in the [comparison](docs/comparison.md).
 
 ## Documentation
 
 | Guide | What is in it |
 |---|---|
-| [Getting started](docs/getting-started.md) | Install, pytest fixture, clients and resources, time, inspecting calls |
-| [Reference](docs/reference.md) | The operations simulated, and `Simulator` |
+| [Getting started](docs/getting-started.md) | Install, pytest fixtures, clients and resources, time |
+| [Recipes](docs/recipes.md) | Presigned URLs, conditional writes, ACLs, versions, multipart, listing buckets, throttling |
+| [Migrating](docs/migrating.md) | From moto or LocalStack; using it next to moto |
+| [Reference](docs/reference.md) | The operations, `Simulator`, presigned URLs, behaviour covered |
+| [Errors](docs/errors.md) | Which code and status for which situation; `NotSimulated` |
+| [FAQ](docs/faq.md) | aioboto3 and s3fs, presigned URLs with requests, threads, xdist, bucket names |
 | [How it works](docs/how-it-works.md) | The botocore hook, the engine, how recordings become tests |
 | [Comparison](docs/comparison.md) | Agreement with real S3, next to moto and LocalStack |
 | [Real S3 findings](docs/real-s3-findings.md) | Behaviours of real S3 that surprised the first version of the engine |
 | [Limits](docs/limits.md) | What is not simulated |
+| [Related projects](docs/related.md) | moto, LocalStack, MinIO and others, and what their issue trackers showed |
 
 ## Contributing
 
