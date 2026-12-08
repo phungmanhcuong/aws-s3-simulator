@@ -29,6 +29,24 @@ HEADER_PARAMS = {"if-match": "IfMatch", "if-none-match": "IfNoneMatch", "if-modi
                  "x-amz-tagging": "Tagging", "cache-control": "CacheControl", "content-disposition": "ContentDisposition"}
 
 
+def _virtual_bucket(host: str):
+    """The bucket of a virtual-hosted S3 host (<bucket>.s3[.-<region>...].amazonaws.com), or None. The bucket ends
+    at the first ".s3" that the endpoint's labels follow; written without a regular expression whose repeated
+    "[.-][a-z0-9-]+" group could match a run of hyphens in exponentially many ways."""
+    import re
+    suffix = ".amazonaws.com"
+    if not host.endswith(suffix):
+        return None
+    head = host[:-len(suffix)]
+    start = 1                                              # the bucket part is at least one character
+    while (i := head.find(".s3", start)) != -1:
+        rest = head[i + 3:]
+        if rest == "" or (rest[0] in ".-" and all(re.fullmatch(r"[a-z0-9-]+", part) for part in rest[1:].split("."))):
+            return head[:i]
+        start = i + 1
+    return None
+
+
 def parse(url: str) -> tuple:
     """(bucket, key, query) from a virtual-hosted or path-style S3 URL (a bucket name may hold ".s3.")."""
     import re
@@ -36,9 +54,9 @@ def parse(url: str) -> tuple:
     query = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
     host, path = u.hostname or "", urllib.parse.unquote(u.path)
     if not re.fullmatch(r"s3(?:[.-][a-z0-9-]+)?(?:\.dualstack\.[a-z0-9-]+)?\.amazonaws\.com", host):
-        m = re.fullmatch(r"(.+?)\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com", host)
-        if m:                                              # virtual-hosted: the bucket is the host's first part(s)
-            return m.group(1), path.lstrip("/"), query
+        bucket = _virtual_bucket(host)
+        if bucket:                                         # virtual-hosted: the bucket is the host's first part(s)
+            return bucket, path.lstrip("/"), query
     bucket, _, key = path.lstrip("/").partition("/")
     return bucket, key, query
 

@@ -194,7 +194,7 @@ def checksum(algorithm: str, data: bytes) -> str:
     elif algorithm == "CRC64NVME":
         raw = crc64nvme(data).to_bytes(8, "big")
     elif algorithm == "SHA1":
-        raw = hashlib.sha1(data).digest()
+        raw = hashlib.sha1(data, usedforsecurity=False).digest()
     elif algorithm == "SHA256":
         raw = hashlib.sha256(data).digest()
     else:
@@ -341,7 +341,7 @@ class Engine(Config, Acls):
             raise S3Error(400, "MetadataTooLarge", "Your metadata headers exceed the maximum allowed metadata size",
                           MaxSizeAllowed="2048")
         return Version(key=key, version_id="null", last_modified=self.clock(), data=data,
-                       etag=etag or '"%s"' % hashlib.md5(data).hexdigest(),
+                       etag=etag or '"%s"' % hashlib.md5(data, usedforsecurity=False).hexdigest(),
                        content_type=params.get("ContentType") or "binary/octet-stream",
                        metadata=metadata,
                        headers={k: params[k] for k in HEADER_PARAMS if params.get(k) is not None},
@@ -470,7 +470,7 @@ class Engine(Config, Acls):
             if md5 is None:
                 raise S3Error(400, "InvalidDigest", "The Content-MD5 you specified was invalid.",
                               **{"Content-MD5": p["ContentMD5"]})
-            if md5 != hashlib.md5(data).digest():
+            if md5 != hashlib.md5(data, usedforsecurity=False).digest():
                 raise S3Error(400, "BadDigest", "The Content-MD5 you specified did not match what we received.")
         given = [(a, p[f"Checksum{a}"]) for a in ("CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256")
                  if p.get(f"Checksum{a}") is not None]
@@ -1063,12 +1063,12 @@ class Engine(Config, Acls):
             if md5 is None:
                 raise S3Error(400, "InvalidDigest", "The Content-MD5 you specified was invalid.",
                               **{"Content-MD5": p["ContentMD5"]})
-            if md5 != hashlib.md5(data).digest():
+            if md5 != hashlib.md5(data, usedforsecurity=False).digest():
                 raise S3Error(400, "BadDigest", "The Content-MD5 you specified did not match what we received.")
         for a in ("CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256"):
             if p.get(f"Checksum{a}") is not None and p[f"Checksum{a}"] != checksum(a, data):
                 raise S3Error(400, "BadDigest", f"The {a} you specified did not match the calculated checksum.")
-        etag = '"%s"' % (secrets.token_hex(16) if up.attrs.get("_sse") else hashlib.md5(data).hexdigest())
+        etag = '"%s"' % (secrets.token_hex(16) if up.attrs.get("_sse") else hashlib.md5(data, usedforsecurity=False).hexdigest())
         up.parts[n] = (etag, data, self.clock())
         algorithm = up.attrs.get("_alg") or request.get("checksum_algorithm") or "CRC32"
         up.attrs.setdefault("_sums", {})[n] = checksum(algorithm, data)
@@ -1138,7 +1138,7 @@ class Engine(Config, Acls):
                 raise S3Error(400, "EntityTooSmall", "Your proposed upload is smaller than the minimum allowed size")
         data = b"".join(up.parts[n][1] for n in numbers)
         digests = b"".join(bytes.fromhex(up.parts[n][0].strip('"')) for n in numbers)
-        etag = '"%s-%d"' % (hashlib.md5(digests).hexdigest(), len(numbers))
+        etag = '"%s-%d"' % (hashlib.md5(digests, usedforsecurity=False).hexdigest(), len(numbers))
         alg = up.attrs.get("_alg") or "CRC64NVME"
         v = self._store(b, self._make(b, up.key, data, up.attrs, request, etag=etag, algorithm=alg))
         v.part_sizes = [len(up.parts[n][1]) for n in numbers]

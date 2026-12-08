@@ -205,7 +205,7 @@ class Config:
                                                       f"{len(data)}")
             data = data[int(m.group(1)):int(m.group(2)) + 1]
         n = p["PartNumber"]
-        etag = '"%s"' % hashlib.md5(data).hexdigest()
+        etag = '"%s"' % hashlib.md5(data, usedforsecurity=False).hexdigest()
         now = self.clock()
         up.parts[n] = (etag, data, now)
         out = {"ServerSideEncryption": "AES256", **(up.attrs.get("_sse") or {}),
