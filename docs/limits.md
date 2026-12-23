@@ -15,7 +15,7 @@ So does an option with an effect the simulator does not have:
   `BucketNamespace`);
 - conditions on size or time for a delete (`IfMatchSize`, `IfMatchLastModifiedTime`, `IfMatchInitiatedTime`, and `Size` or
   `LastModifiedTime` in `DeleteObjects`);
-- `AnnotationDirective` of `CopyObject`.
+- `AnnotationDirective` of `CopyObject`, and the checksums MD5 (`ChecksumMD5`), SHA-512 and XXHash.
 
 aiobotocore / aioboto3 / s3fs clients are not answered ([FAQ](faq.md)).
 
@@ -39,7 +39,7 @@ aiobotocore / aioboto3 / s3fs clients are not answered ([FAQ](faq.md)).
 
 ## Not checked against AWS yet
 
-0.4.0 was written without access to an AWS account. These answers follow neighbouring recordings or the S3 documentation; no
+0.4.0 and 0.4.1 were written without access to an AWS account. These answers follow neighbouring recordings or the S3 documentation; no
 recording shows them:
 
 | Topic | What the simulator does |
@@ -47,6 +47,9 @@ recording shows them:
 | An unknown value of `ServerSideEncryption`, `ObjectOwnership`, `ChecksumType` or `TransitionDefaultMinimumObjectSize` | `InvalidArgument`, own wording |
 | An unknown `ACL` on `CreateBucket`, an unknown `EncodingType` on `ListObjectVersions` and `ListMultipartUploads` | As recorded for `PutBucketAcl` and `ListObjects` |
 | A lifecycle rule whose `Status` is neither `Enabled` nor `Disabled`, a completed part without `PartNumber` or `ETag` | `MalformedXML`, as recorded for other invalid XML |
+| `CopySourceIf*` of `UploadPartCopy` | As recorded for `CopyObject` |
+| The checksum of a part in `CopyPartResult`, when the upload names an algorithm | As for `UploadPart` |
+| A wrong part checksum in `CompleteMultipartUpload`, and a wrong checksum of the whole object | `InvalidPart`, and `BadDigest` as for `PutObject` |
 | `MpuObjectSize` that is not the size of the parts | `InvalidRequest`, own wording |
 | A lifecycle rule with tags, sizes or `And` in its filter | The `Expiration` header appears only on objects the whole filter covers |
 | `HeadObject` with `PartNumber` on an object with part checksums | No checksum of the part (recorded for `GetObject` only) |

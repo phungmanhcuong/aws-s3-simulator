@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-23
+
+### Fixed
+- `UploadPartCopy` checks its `CopySourceIf*` conditions; it ignored them and copied.
+- `UploadPartCopy` into an upload with a checksum algorithm returns the part's checksum. Before, completing such an upload
+  ended in a Python error.
+- `CompleteMultipartUpload` refuses a wrong checksum of a part or of the whole object; both were ignored.
+- The checksums `ChecksumMD5`, `ChecksumSHA512` and `ChecksumXXHASH*` raise `NotSimulated`; a wrong one was accepted.
+- The message for a malformed `CopySourceRange` (recorded).
+
 ## [0.4.0] - 2026-12-23
 
 ### Changed

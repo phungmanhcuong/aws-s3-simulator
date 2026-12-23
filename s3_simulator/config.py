@@ -197,7 +197,7 @@ class Config:
 
     # -------------------------------------------------------------------------------- UploadPartCopy
     def op_UploadPartCopy(self, p, request):
-        from .engine import S3Error, _no_such_bucket
+        from .engine import S3Error, _no_such_bucket, checksum
         b = self._bucket(p)
         up = self._upload(b, p)
         src = p["CopySource"]
@@ -212,11 +212,16 @@ class Config:
         if sbucket is None:
             raise _no_such_bucket()
         s = self._find(sbucket, src["Key"], src.get("VersionId"))
+        self._copy_conditions(p, s)
         data = s.data
         rng = p.get("CopySourceRange")
         if rng:
             m = re.fullmatch(r"bytes=(\d+)-(\d+)", rng)
-            if not m or int(m.group(2)) >= len(data) or int(m.group(1)) > int(m.group(2)):
+            if not m or int(m.group(1)) > int(m.group(2)):
+                raise S3Error(400, "InvalidArgument", "The x-amz-copy-source-range value must be of the form bytes=first-last "
+                                                      "where first and last are the zero-based offsets of the first and last "
+                                                      "bytes to copy")
+            if int(m.group(2)) >= len(data):
                 raise S3Error(400, "InvalidArgument", f"Range specified is not valid for source object of size: "
                                                       f"{len(data)}")
             data = data[int(m.group(1)):int(m.group(2)) + 1]
@@ -226,6 +231,10 @@ class Config:
         up.parts[n] = (etag, data, now)
         out = {"ServerSideEncryption": "AES256", **(up.attrs.get("_sse") or {}),
                "CopyPartResult": {"ETag": etag, "LastModified": now}}
+        alg = up.attrs.get("_alg")
+        up.attrs.setdefault("_sums", {})[n] = checksum(alg or "CRC32", data)
+        if alg:                                    # named only when the upload was created with an algorithm (recorded)
+            out["CopyPartResult"][f"Checksum{alg}"] = up.attrs["_sums"][n]
         if s.version_id != "null":
             out["CopySourceVersionId"] = s.version_id
         if up.attrs.get("_version_id"):
