@@ -1,7 +1,9 @@
 """Requests the simulator must not wave through: options it does not simulate, unknown values, malformed requests.
 
 Written as stories (mockkit): Given / When / Then."""
+import base64
 import datetime
+import hashlib
 
 import boto3
 import botocore.exceptions
@@ -32,6 +34,7 @@ def s3():
     ("put_object", {"ObjectLockMode": "COMPLIANCE", "ObjectLockRetainUntilDate": UNTIL}),
     ("put_object", {"ObjectLockLegalHoldStatus": "ON"}),
     ("put_object", {"WriteOffsetBytes": 3}),
+    ("put_object", {"ChecksumSHA512": "x"}),
     ("delete_object", {"IfMatchSize": 5}),
     ("delete_objects", {"Delete": {"Objects": [{"Key": "k", "Size": 5}]}}),
     ("create_bucket", {"Bucket": "locked", "ObjectLockEnabledForBucket": True}),
@@ -149,3 +152,49 @@ def test_an_upload_finished_after_a_later_write(story, s3, versioned):
         got.value = s3.get_object(Bucket="bkt", Key="k")["Body"].read()
     with story.then("the later write is still the latest version" if versioned else "the upload replaced the object"):
         assert got.value == (b"later write" if versioned else b"upload")
+
+
+def sha256(data: bytes) -> str:
+    return base64.b64encode(hashlib.sha256(data).digest()).decode()
+
+
+def test_conditions_of_a_part_copy(story, s3):
+    """A part is copied only from the source the caller expects."""
+    story.given("an upload, and the object `k` as the source of a part")
+    where = {"Bucket": "bkt", "Key": "big", "PartNumber": 1, "CopySource": {"Bucket": "bkt", "Key": "k"},
+             "UploadId": s3.create_multipart_upload(Bucket="bkt", Key="big")["UploadId"]}
+    etag = s3.head_object(Bucket="bkt", Key="k")["ETag"]
+    with story.when("the part is copied if the source has another ETag than it has") as other:
+        s3.upload_part_copy(**where, CopySourceIfMatch='"0"')
+    with story.then("it fails with PreconditionFailed and the upload has no part"):
+        assert other.raised(botocore.exceptions.ClientError, match="PreconditionFailed")
+        assert "Parts" not in s3.list_parts(**{k: where[k] for k in ("Bucket", "Key", "UploadId")})
+    with story.when("it is copied if the source has the ETag it has") as same:
+        same.value = s3.upload_part_copy(**where, CopySourceIfMatch=etag)
+    with story.then("the part has that ETag"):
+        assert same.value["CopyPartResult"]["ETag"] == etag
+
+
+def test_checksums_of_a_multipart_upload(story, s3):
+    """Data that does not match its checksum never becomes an object."""
+    story.given("an upload with SHA256 checksums, whose only part is copied from the object `k`")
+    upload = {"Bucket": "bkt", "Key": "big",
+              "UploadId": s3.create_multipart_upload(Bucket="bkt", Key="big", ChecksumAlgorithm="SHA256")["UploadId"]}
+    part = s3.upload_part_copy(**upload, PartNumber=1, CopySource={"Bucket": "bkt", "Key": "k"})["CopyPartResult"]
+    parts = {"Parts": [{"PartNumber": 1, "ETag": part["ETag"], "ChecksumSHA256": part["ChecksumSHA256"]}]}
+    whole = sha256(hashlib.sha256(b"abc").digest())
+    with story.then("the copied part names its checksum"):
+        assert part["ChecksumSHA256"] == sha256(b"abc")
+    with story.when("it is completed with another checksum for the part") as wrong_part:
+        s3.complete_multipart_upload(**upload, MultipartUpload={"Parts": [{**parts["Parts"][0], "ChecksumSHA256": sha256(b"x")}]})
+    with story.then("it fails with InvalidPart"):
+        assert wrong_part.raised(botocore.exceptions.ClientError, match="InvalidPart")
+    with story.when("it is completed with another checksum for the object") as wrong_whole:
+        s3.complete_multipart_upload(**upload, MultipartUpload=parts, ChecksumSHA256=sha256(b"x") + "-1")
+    with story.then("it fails with BadDigest"):
+        assert wrong_whole.raised(botocore.exceptions.ClientError, match="BadDigest")
+    with story.when("it is completed with the right ones") as right:
+        right.value = s3.complete_multipart_upload(**upload, MultipartUpload=parts, ChecksumSHA256=whole + "-1")
+    with story.then("the object exists with that checksum"):
+        assert right.value["ChecksumSHA256"] == whole + "-1"
+        assert s3.get_object(Bucket="bkt", Key="big")["Body"].read() == b"abc"

@@ -763,6 +763,20 @@ class Engine(Config, Acls):
                 else errors
         return 200, out
 
+    def _copy_conditions(self, p: dict, s: "Version"):
+        """The CopySourceIf* conditions of CopyObject and UploadPartCopy."""
+        setag = s.etag.strip('"')
+        if (p.get("CopySourceIfMatch") and p["CopySourceIfMatch"].strip('"') not in (setag, "*")) or \
+                (p.get("CopySourceIfNoneMatch") and p["CopySourceIfNoneMatch"].strip('"') in (setag, "*")):
+            raise S3Error(412, "PreconditionFailed", PRECONDITION)
+        now = self.clock()
+        if (p.get("CopySourceIfUnmodifiedSince") is not None and not p.get("CopySourceIfMatch")
+                and s.last_modified > _when(p["CopySourceIfUnmodifiedSince"])) or \
+                (p.get("CopySourceIfModifiedSince") is not None and not p.get("CopySourceIfNoneMatch")
+                 and _when(p["CopySourceIfModifiedSince"]) <= now
+                 and s.last_modified <= _when(p["CopySourceIfModifiedSince"])):
+            raise S3Error(412, "PreconditionFailed", PRECONDITION)
+
     def op_CopyObject(self, p, request):
         dst = self._bucket(p)
         src = p["CopySource"]
@@ -800,17 +814,7 @@ class Engine(Config, Acls):
         if s.storage_class in ("GLACIER", "DEEP_ARCHIVE"):
             raise S3Error(403, "InvalidObjectState", "Operation is not valid for the source object's storage class",
                           StorageClass=s.storage_class)
-        setag = s.etag.strip('"')
-        if (p.get("CopySourceIfMatch") and p["CopySourceIfMatch"].strip('"') not in (setag, "*")) or \
-                (p.get("CopySourceIfNoneMatch") and p["CopySourceIfNoneMatch"].strip('"') in (setag, "*")):
-            raise S3Error(412, "PreconditionFailed", PRECONDITION)
-        now = self.clock()
-        if (p.get("CopySourceIfUnmodifiedSince") is not None and not p.get("CopySourceIfMatch")
-                and s.last_modified > _when(p["CopySourceIfUnmodifiedSince"])) or \
-                (p.get("CopySourceIfModifiedSince") is not None and not p.get("CopySourceIfNoneMatch")
-                 and _when(p["CopySourceIfModifiedSince"]) <= now
-                 and s.last_modified <= _when(p["CopySourceIfModifiedSince"])):
-            raise S3Error(412, "PreconditionFailed", PRECONDITION)
+        self._copy_conditions(p, s)
         cur = self._current(dst, p["Key"])
         if p.get("IfNoneMatch") == "*" and cur is not None and not cur.delete_marker:
             raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-None-Match")
@@ -1178,7 +1182,8 @@ class Engine(Config, Acls):
                                   f"{x['PartNumber']} in the request.")
         for k, x in enumerate(listed):        # part by part: found, then large enough unless it is the last
             part = up.parts.get(x["PartNumber"])
-            if part is None or part[0].strip('"') != (x.get("ETag") or "").strip('"'):
+            sums_differ = alg and x.get(f"Checksum{alg}") and x[f"Checksum{alg}"] != up.attrs.get("_sums", {}).get(x["PartNumber"])
+            if part is None or part[0].strip('"') != (x.get("ETag") or "").strip('"') or sums_differ:
                 raise S3Error(400, "InvalidPart", "One or more of the specified parts could not be found.  The part may "
                               "not have been uploaded, or the specified entity tag may not match the part's entity tag.")
             if k < len(listed) - 1 and len(part[1]) < MIN_PART:
@@ -1189,6 +1194,13 @@ class Engine(Config, Acls):
         alg = up.attrs.get("_alg") or "CRC64NVME"
         if p.get("MpuObjectSize") not in (None, len(data)):
             raise S3Error(400, "InvalidRequest", "The provided 'x-amz-mp-object-size' header does not match what was computed")
+        composite = up.attrs.get("_ctype") == "COMPOSITE"
+        given = {a: p[f"Checksum{a}"] for a in ("CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256") if p.get(f"Checksum{a}")}
+        for a, value in given.items():                       # the checksum of the whole object, checked before it exists
+            whole = checksum(a, b"".join(base64.b64decode(up.attrs["_sums"][n]) for n in numbers) if composite else data) \
+                if a == alg or not composite else None
+            if value.split("-")[0] != whole:
+                raise S3Error(400, "BadDigest", f"The {a} you specified did not match the calculated checksum.")
         v = self._store_upload(b, self._make(b, up.key, data, up.attrs, request, etag=etag, algorithm=alg), up)
         v.part_sizes = [len(up.parts[n][1]) for n in numbers]
         v.__dict__["_grants"], v.__dict__["_sse"] = up.attrs.get("_grants"), up.attrs.get("_sse")

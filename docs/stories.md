@@ -5,11 +5,11 @@
 |---|---:|---:|---:|---:|---:|
 | Agreement with real S3 | 3 | 15 | 15 | 0 | 0 |
 | Documentation | 5 | 25 | 25 | 0 | 0 |
-| Nothing is ignored silently | 7 | 29 | 29 | 0 | 0 |
+| Nothing is ignored silently | 9 | 32 | 32 | 0 | 0 |
 | Presigned URLs and test helpers | 7 | 9 | 9 | 0 | 0 |
 | Using boto3 with the simulator | 7 | 7 | 7 | 0 | 0 |
 | Working on this repository | 1 | 1 | 1 | 0 | 0 |
-| **Total** | 30 | 86 | 86 | 0 | 0 |
+| **Total** | 32 | 89 | 89 | 0 | 0 |
 
 ## Agreement with real S3
 
@@ -195,6 +195,7 @@ Requests the simulator must not wave through: options it does not simulate, unkn
 | put_object-ObjectLockMode-ObjectLockRetainUntilDate | put_object | {'ObjectLockMode': 'COMPLIANCE', 'ObjectLockRetainUntilDate': datetime.datetime(2030, 1, 1, 0, 0, tzinfo=datetime.timezone.utc)} | ✅ |
 | put_object-ObjectLockLegalHoldStatus | put_object | {'ObjectLockLegalHoldStatus': 'ON'} | ✅ |
 | put_object-WriteOffsetBytes | put_object | {'WriteOffsetBytes': 3} | ✅ |
+| put_object-ChecksumSHA512 | put_object | {'ChecksumSHA512': 'x'} | ✅ |
 | delete_object-IfMatchSize | delete_object | {'IfMatchSize': 5} | ✅ |
 | delete_objects-Delete | delete_objects | {'Delete': {'Objects': [{'Key': 'k', 'Size': 5}]}} | ✅ |
 | create_bucket-Bucket-ObjectLockEnabledForBucket | create_bucket | {'Bucket': 'locked', 'ObjectLockEnabledForBucket': True} | ✅ |
@@ -320,6 +321,37 @@ Requests the simulator must not wave through: options it does not simulate, unkn
 
 </details>
 
+### ✅ A part is copied only from the source the caller expects
+
+- **Given** an upload, and the object `k` as the source of a part
+- **When** the part is copied if the source has another ETag than it has
+- **Then** it fails with PreconditionFailed and the upload has no part
+- **When** it is copied if the source has the ETag it has
+- **Then** the part has that ETag
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_checks.py`](../tests/test_checks.py) `test_conditions_of_a_part_copy`
+
+</details>
+
+### ✅ Data that does not match its checksum never becomes an object
+
+- **Given** an upload with SHA256 checksums, whose only part is copied from the object `k`
+- **Then** the copied part names its checksum
+- **When** it is completed with another checksum for the part
+- **Then** it fails with InvalidPart
+- **When** it is completed with another checksum for the object
+- **Then** it fails with BadDigest
+- **When** it is completed with the right ones
+- **Then** the object exists with that checksum
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_checks.py`](../tests/test_checks.py) `test_checksums_of_a_multipart_upload`
+
+</details>
+
 ## Presigned URLs and test helpers
 
 What the simulator offers besides the operations: presigned URLs through http(), reset, fail_next, the clock.
@@ -336,9 +368,9 @@ What the simulator offers besides the operations: presigned URLs through http(),
 
 | Example | config | Result |
 |---|---|---|
-| v4-virtual | <botocore.config.Config object at 0xffff9897a900> | ✅ |
-| v4-path | <botocore.config.Config object at 0xffff98984190> | ✅ |
-| v2 | <botocore.config.Config object at 0xffff989851d0> | ✅ |
+| v4-virtual | <botocore.config.Config object at 0xffffa541ae40> | ✅ |
+| v4-path | <botocore.config.Config object at 0xffffa5431310> | ✅ |
+| v2 | <botocore.config.Config object at 0xffffa5431450> | ✅ |
 
 <details><summary>Details</summary>
 

@@ -7,7 +7,7 @@ NOT_SIMULATED = (
     "CopySourceSSECustomerKeyMD5", "ObjectLockMode", "ObjectLockRetainUntilDate", "ObjectLockLegalHoldStatus",
     "ObjectLockEventHold", "ObjectLockEventHoldDurationDays", "ObjectLockEventHoldDurationYears", "ObjectLockEnabledForBucket",
     "WriteOffsetBytes", "IfMatchInitiatedTime", "IfMatchLastModifiedTime", "IfMatchSize", "BucketNamespace",
-    "AnnotationDirective")
+    "AnnotationDirective", "ChecksumMD5", "ChecksumSHA512", "ChecksumXXHASH64", "ChecksumXXHASH3", "ChecksumXXHASH128")
 
 ENUMS = {
     "ServerSideEncryption": ("AES256", "aws:kms", "aws:kms:dsse"),
