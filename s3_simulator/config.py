@@ -84,10 +84,14 @@ class Config:
         b = self._bucket(p)
         rules = (p.get("LifecycleConfiguration") or {}).get("Rules") or []
         for r in rules:
+            if r.get("Status") not in ("Enabled", "Disabled"):
+                raise _err(400, "MalformedXML", MALFORMED)
             days = (r.get("Expiration") or {}).get("Days")
             if days is not None and days <= 0:
                 raise _err(400, "InvalidArgument", "'Days' for Expiration action must be a positive integer")
         size = p.get("TransitionDefaultMinimumObjectSize") or "all_storage_classes_128K"
+        if size not in ("all_storage_classes_128K", "varies_by_storage_class"):
+            raise _err(400, "InvalidArgument", f"TransitionDefaultMinimumObjectSize {size!r} is not a known value")
         self._set(b, "lifecycle", {"rules": copy.deepcopy(rules), "size": size})
         return 200, {"TransitionDefaultMinimumObjectSize": size}
 
@@ -101,14 +105,26 @@ class Config:
         self._set(self._bucket(p), "lifecycle", None)
         return 204, {}
 
-    def _expiration(self, b, key: str, modified) -> dict:
+    @staticmethod
+    def _rule_covers(rule: dict, v) -> bool:
+        """Whether a lifecycle rule applies to this object: its prefix, tags and size limits, alone or under And."""
+        given = rule.get("Filter") or {"Prefix": rule.get("Prefix")}
+        both = given.get("And") or {}
+        tags = [(t["Key"], t["Value"]) for t in ([given["Tag"]] if given.get("Tag") else []) + (both.get("Tags") or [])]
+        have = [(t["Key"], t["Value"]) for t in v.tags]
+        prefixes = [x["Prefix"] for x in (given, both) if x.get("Prefix")]
+        above = [x["ObjectSizeGreaterThan"] for x in (given, both) if x.get("ObjectSizeGreaterThan") is not None]
+        below = [x["ObjectSizeLessThan"] for x in (given, both) if x.get("ObjectSizeLessThan") is not None]
+        return all(v.key.startswith(x) for x in prefixes) and all(t in have for t in tags) and \
+            all(len(v.data) > n for n in above) and all(len(v.data) < n for n in below)
+
+    def _expiration(self, b, v) -> dict:
         """The Expiration header of an object a lifecycle rule will expire: midnight UTC after the days have passed."""
         conf = self._conf(b, "lifecycle")
         for r in (conf or {}).get("rules") or []:
             days = (r.get("Expiration") or {}).get("Days")
-            prefix = (r.get("Filter") or {}).get("Prefix", r.get("Prefix", ""))
-            if r.get("Status") == "Enabled" and days and key.startswith(prefix or ""):
-                day = (modified.astimezone(datetime.timezone.utc).date() + datetime.timedelta(days=days + 1))
+            if r.get("Status") == "Enabled" and days and self._rule_covers(r, v):
+                day = (v.last_modified.astimezone(datetime.timezone.utc).date() + datetime.timedelta(days=days + 1))
                 return {"Expiration": f'expiry-date="{day.strftime("%a, %d %b %Y")} 00:00:00 GMT", '
                                       f'rule-id="{r.get("ID", "")}"'}
         return {}

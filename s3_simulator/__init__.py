@@ -12,5 +12,5 @@ from .engine import Clock, Engine, NotSimulated, S3Error
 from .hook import Simulator
 from .presigned import HttpResponse
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["Simulator", "Clock", "Engine", "S3Error", "NotSimulated", "HttpResponse"]

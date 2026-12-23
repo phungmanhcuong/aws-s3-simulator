@@ -52,5 +52,5 @@ call fail with any code: see [recipes](recipes.md#throttling-and-other-failures-
 
 ## `NotSimulated`
 
-An operation outside the [reference](reference.md) raises `s3_simulator.NotSimulated` (a `NotImplementedError`),
-naming the operation. It is not a `ClientError`: a test that hits it shows a gap of the simulator, not of your code.
+An operation outside the [reference](reference.md), or an option listed in the [limits](limits.md#not-simulated),
+raises `s3_simulator.NotSimulated` (a `NotImplementedError`), naming it. It is not a `ClientError`: a test that hits it shows a gap of the simulator, not of your code.

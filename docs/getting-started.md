@@ -5,7 +5,7 @@ Every Python block on this page runs in the test suite (`tests/test_docs.py`), s
 ## 1. Install
 
 ```bash
-pip install "aws-s3-simulator @ git+https://github.com/phungmanhcuong/aws-s3-simulator@v0.3.0"
+pip install "aws-s3-simulator @ git+https://github.com/phungmanhcuong/aws-s3-simulator@v0.4.0"
 ```
 
 Pin a tag so CI runs the same version every time. The package is not on PyPI yet. Python 3.10+; the only
