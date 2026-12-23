@@ -18,7 +18,8 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Optional
 
-from .acl import Acls, check_bucket_name
+from . import checks
+from .acl import CANNED, Acls, check_bucket_name
 from .config import Config
 
 STORAGE_CLASSES = {"STANDARD", "REDUCED_REDUNDANCY", "STANDARD_IA", "ONEZONE_IA", "INTELLIGENT_TIERING", "GLACIER",
@@ -60,7 +61,16 @@ def _when(value) -> datetime.datetime:
     if isinstance(value, datetime.datetime):
         return value if value.tzinfo else value.replace(tzinfo=datetime.timezone.utc)
     import email.utils
-    return email.utils.parsedate_to_datetime(str(value))
+    try:
+        return email.utils.parsedate_to_datetime(str(value))
+    except ValueError:                                 # any other text boto3 takes for a date, such as "2026-01-31"
+        import botocore.utils
+        return botocore.utils.parse_to_aware_datetime(value)
+
+
+def _url(text: str) -> str:
+    """A key in a listing with EncodingType=url: a space is +, and ~ is encoded too (recorded)."""
+    return urllib.parse.quote_plus(text, safe="/").replace("~", "%7E")
 
 
 def _no_such_key():
@@ -260,6 +270,16 @@ class Engine(Config, Acls):
         method = getattr(self, "op_" + operation, None)
         if method is None:
             raise NotSimulated(f"s3.{operation} is not simulated")
+        refused = checks.not_simulated(params)
+        if refused:
+            raise NotSimulated(f"{operation} with {', '.join(refused)}")
+        wrong = checks.bad_value(params)
+        if wrong:
+            raise S3Error(400, "InvalidArgument", f"{wrong[0]} {wrong[1]!r} is not one of {', '.join(wrong[2])}",
+                          ArgumentName=wrong[0], ArgumentValue=wrong[1])
+        if params.get("EncodingType") not in (None, "url") and params.get("Bucket") in self.buckets:
+            raise S3Error(400, "InvalidArgument", "Invalid Encoding Method specified in Request",
+                          ArgumentName="encoding-type", ArgumentValue=params["EncodingType"])
         self._check_expected_owner({**params, "_listing": operation == "ListObjectsV2"},
                                    head=operation in ("HeadObject", "HeadBucket"))
         return method(params, request)
@@ -322,6 +342,18 @@ class Engine(Config, Acls):
         versions.append(v)
         return v
 
+    def _store_upload(self, b: Bucket, v: Version, up: "Upload") -> Version:
+        """A finished multipart upload takes the version id and the place in the history of the moment it was started, so an
+        object written in between stays the latest (three recordings). Without versioning the later write wins."""
+        self.seq = getattr(self, "seq", 0) + 1
+        v.version_id = up.attrs.get("_version_id") or "null"
+        versions = b.keys.setdefault(v.key, [])
+        if v.version_id == "null":
+            versions[:] = [x for x in versions if x.version_id != "null"]
+        v.seq, v.__dict__["_stored"] = up.attrs["_seq"], self.seq
+        versions.insert(sum(1 for x in versions if x.seq < v.seq), v)
+        return v
+
     def _make(self, b: Bucket, key: str, data: bytes, params: dict, request: dict, etag: Optional[str] = None,
               algorithm: Optional[str] = None) -> Version:
         sc = params.get("StorageClass") or "STANDARD"
@@ -352,6 +384,8 @@ class Engine(Config, Acls):
     def op_CreateBucket(self, p, request):
         name = p["Bucket"]
         check_bucket_name(name)
+        if p.get("ACL") not in (None, *CANNED):
+            raise S3Error(400, "InvalidArgument", "")                 # as recorded for PutObject and PutBucketAcl
         endpoint = request.get("region") or "us-east-1"
         constraint = (p.get("CreateBucketConfiguration") or {}).get("LocationConstraint")
         if constraint == "us-east-1" and endpoint == "us-east-1":       # recorded (location_0_3.json)
@@ -390,7 +424,8 @@ class Engine(Config, Acls):
     def op_DeleteBucket(self, p, request):
         b = self._bucket(p)
         if any(b.keys.values()):
-            raise S3Error(409, "BucketNotEmpty", "The bucket you tried to delete is not empty", BucketName=b.name)
+            raise S3Error(409, "BucketNotEmpty", "The bucket you tried to delete is not empty"
+                          + (". You must delete all versions in the bucket." if b.versioning else ""), BucketName=b.name)
         del self.buckets[b.name]
         return 204, {}
 
@@ -489,7 +524,7 @@ class Engine(Config, Acls):
         v = self._store(b, self._make(b, p["Key"], data, p, request,
                                       etag='"%s"' % secrets.token_hex(16) if sse else None))   # SSE-KMS: no MD5 ETag
         v.__dict__["_grants"], v.__dict__["_sse"] = acl, sse
-        out = {**self._expiration(b, v.key, v.last_modified), "ETag": v.etag,
+        out = {**self._expiration(b, v), "ETag": v.etag,
                f"Checksum{v.checksum_algorithm}": v.checksum_value, "ChecksumType": v.checksum_type,
                "ServerSideEncryption": "AES256", **(sse or {})}
         if v.version_id != "null":
@@ -591,6 +626,8 @@ class Engine(Config, Acls):
                 extra["ContentRange"] = f"bytes {start}-{start + sizes[part - 1] - 1}/{len(v.data)}"
             if v.part_sizes is not None:
                 extra["PartsCount"] = len(sizes)
+            if v.part_sums and not head and request.get("checksum_mode") == "ENABLED":     # that part's own checksum
+                extra.update({f"Checksum{v.checksum_algorithm}": v.part_sums[part - 1], "ChecksumType": "COMPOSITE"})
         rng = p.get("Range")
         m = re.fullmatch(r"bytes=(\d*)-(\d*)", rng or "")
         if rng and m and (m.group(1) or m.group(2)):
@@ -621,7 +658,7 @@ class Engine(Config, Acls):
                      "Expires"):
             if p.get("Response" + name) is not None and (not head or name == "ContentType"):
                 out[name] = p["Response" + name]
-        out.update(self._expiration(b, v.key, v.last_modified))
+        out.update(self._expiration(b, v))
         if out.get("Expires") is not None:      # botocore gives the header as a date and as the text it received
             raw = out["Expires"]
             text = raw if isinstance(raw, str) else _when(raw).strftime("%a, %d %b %Y %H:%M:%S GMT")
@@ -877,7 +914,7 @@ class Engine(Config, Acls):
         if p.get("EncodingType") not in (None, "url"):
             raise S3Error(400, "InvalidArgument", "Invalid Encoding Method specified in Request",
                           ArgumentName="encoding-type", ArgumentValue=p["EncodingType"])
-        enc = (lambda s: urllib.parse.quote_plus(s, safe="/")) if p.get("EncodingType") == "url" else (lambda s: s)
+        enc = _url if p.get("EncodingType") == "url" else (lambda s: s)
         prefix, delimiter = p.get("Prefix") or "", p.get("Delimiter") or ""
         after = p.get("StartAfter") or ""
         token = p.get("ContinuationToken")
@@ -924,7 +961,7 @@ class Engine(Config, Acls):
         if p.get("EncodingType") not in (None, "url"):
             raise S3Error(400, "InvalidArgument", "Invalid Encoding Method specified in Request",
                           ArgumentName="encoding-type", ArgumentValue=p["EncodingType"])
-        enc = (lambda s: urllib.parse.quote_plus(s, safe="/")) if p.get("EncodingType") == "url" else (lambda s: s)
+        enc = _url if p.get("EncodingType") == "url" else (lambda s: s)
         prefix, delimiter, marker = p.get("Prefix") or "", p.get("Delimiter") or "", p.get("Marker") or ""
         items, truncated, last = self._list(b, prefix, delimiter, marker, limit) if limit else ([], False, "")
         out = {"IsTruncated": truncated, "Marker": enc(marker)}
@@ -956,7 +993,7 @@ class Engine(Config, Acls):
         if vm and vm != "null" and not re.fullmatch(r"[A-Za-z0-9._]{32}", vm):
             raise S3Error(400, "InvalidArgument", "Invalid version id specified", ArgumentName="version-id-marker",
                           ArgumentValue=vm)
-        enc = (lambda s: urllib.parse.quote_plus(s, safe="/")) if p.get("EncodingType") == "url" else (lambda s: s)
+        enc = _url if p.get("EncodingType") == "url" else (lambda s: s)
         prefix, delimiter = p.get("Prefix") or "", p.get("Delimiter") or ""
         key_marker, vid_marker = p.get("KeyMarker") or "", p.get("VersionIdMarker") or ""
         rows, groups, seen = [], [], set()
@@ -964,6 +1001,9 @@ class Engine(Config, Acls):
         for key in sorted(b.keys, key=lambda k: k.encode()):
             if not key.startswith(prefix) or (key_marker and key.encode() < key_marker.encode()):
                 continue
+            if delimiter and len(key_marker) > len(prefix) and key_marker.endswith(delimiter) and not vid_marker and \
+                    key.startswith(key_marker):
+                continue                               # the marker is a group: the page before ended with it
             versions = list(reversed(b.keys[key]))
             if key == key_marker:
                 if vid_marker:            # go on after that version of the key
@@ -981,6 +1021,7 @@ class Engine(Config, Acls):
                             break
                         seen.add(group)
                         groups.append(group)
+                        last = group
                     continue
             for v in versions:
                 if len(rows) + len(groups) >= limit:
@@ -992,7 +1033,9 @@ class Engine(Config, Acls):
                 break
         truncated = truncated and limit > 0
         out = {"IsTruncated": truncated, "KeyMarker": enc(key_marker), "VersionIdMarker": vid_marker}
-        if truncated and last is not None:
+        if truncated and isinstance(last, str):
+            out["NextKeyMarker"] = enc(last)           # a page that ends with a group names it, without a version (recorded)
+        elif truncated and last is not None:
             out["NextKeyMarker"], out["NextVersionIdMarker"] = enc(last.key), last.version_id
         versions = [{"ETag": v.etag, "ChecksumAlgorithm": [v.checksum_algorithm], "ChecksumType": v.checksum_type,
                      "Size": len(v.data), "StorageClass": v.storage_class, "Key": enc(v.key),
@@ -1045,7 +1088,7 @@ class Engine(Config, Acls):
             checksum(alg, b"")                                    # an algorithm that is not simulated says so
             up.attrs.update(_alg=alg, _ctype=kind)
             out.update(ChecksumAlgorithm=alg, ChecksumType=kind)
-        up.attrs["_seq"] = getattr(self, "seq", 0)
+        self.seq = up.attrs["_seq"] = getattr(self, "seq", 0) + 1
         if b.versioning == "Enabled":     # real S3 names the version the upload will become, from the start
             up.attrs["_version_id"] = out["VersionId"] = self._new_id()
         return 200, out
@@ -1110,12 +1153,16 @@ class Engine(Config, Acls):
         if p.get("IfNoneMatch") == "*" and exists:
             raise S3Error(412, "PreconditionFailed", PRECONDITION, Condition="If-None-Match")
         self._if_match(b, up.key, p.get("IfMatch"))
-        if (p.get("IfMatch") or p.get("IfNoneMatch")) and exists and cur.seq > up.attrs.get("_seq", 0):
+        if (p.get("IfMatch") or p.get("IfNoneMatch")) and exists and \
+                cur.__dict__.get("_stored", cur.seq) > up.attrs.get("_seq", 0):
             # the object was written after the upload began (one recording)
             raise S3Error(409, "ConditionalRequestConflict", "The conditional request cannot succeed due to a "
                                                              "conflicting operation against this resource.")
         listed = (p.get("MultipartUpload") or {}).get("Parts") or []
         if not listed:
+            raise S3Error(400, "MalformedXML", "The XML you provided was not well-formed or did not validate against "
+                                               "our published schema")
+        if any(x.get("PartNumber") is None or x.get("ETag") is None for x in listed):
             raise S3Error(400, "MalformedXML", "The XML you provided was not well-formed or did not validate against "
                                                "our published schema")
         numbers = [x["PartNumber"] for x in listed]
@@ -1140,17 +1187,15 @@ class Engine(Config, Acls):
         digests = b"".join(bytes.fromhex(up.parts[n][0].strip('"')) for n in numbers)
         etag = '"%s-%d"' % (hashlib.md5(digests, usedforsecurity=False).hexdigest(), len(numbers))
         alg = up.attrs.get("_alg") or "CRC64NVME"
-        v = self._store(b, self._make(b, up.key, data, up.attrs, request, etag=etag, algorithm=alg))
+        if p.get("MpuObjectSize") not in (None, len(data)):
+            raise S3Error(400, "InvalidRequest", "The provided 'x-amz-mp-object-size' header does not match what was computed")
+        v = self._store_upload(b, self._make(b, up.key, data, up.attrs, request, etag=etag, algorithm=alg), up)
         v.part_sizes = [len(up.parts[n][1]) for n in numbers]
         v.__dict__["_grants"], v.__dict__["_sse"] = up.attrs.get("_grants"), up.attrs.get("_sse")
         if up.attrs.get("_ctype") == "COMPOSITE":         # the checksum of the part checksums, and the part count
             sums = [up.attrs["_sums"][n] for n in numbers]
             v.checksum_type, v.part_sums = "COMPOSITE", sums
             v.checksum_value = checksum(alg, b"".join(base64.b64decode(s) for s in sums)) + f"-{len(numbers)}"
-        if up.attrs.get("_version_id"):    # the version announced at the start, also when versioning was suspended since
-            if v.version_id == "null":
-                b.keys[up.key] = [x for x in b.keys.get(up.key, []) if x is v or x.version_id != "null"] or [v]
-            v.version_id = up.attrs["_version_id"]
         del b.uploads[up.upload_id]
         b.finished_uploads.add(up.upload_id)
         out = {"ServerSideEncryption": "AES256", "Location": f"https://{b.name}.s3.{b.region}.amazonaws.com/"
@@ -1205,7 +1250,7 @@ class Engine(Config, Acls):
         entries = entries[:limit]
         groups = [e for e in entries if isinstance(e, str)]
         plain = [e for e in entries if not isinstance(e, str)]
-        enc = (lambda s: urllib.parse.quote_plus(s, safe="/")) if p.get("EncodingType") == "url" else (lambda s: s)
+        enc = _url if p.get("EncodingType") == "url" else (lambda s: s)
         out = {"Bucket": b.name, "KeyMarker": enc(key_marker), "UploadIdMarker": id_marker,
                "NextKeyMarker": enc(plain[-1].key) if plain else ""}
         if p.get("Prefix"):

@@ -3,6 +3,27 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-23
+
+### Changed
+- An option with an effect that is not simulated raises `NotSimulated`. Before, customer-provided encryption keys and Object
+  Lock were ignored although the docs said they were refused: an object written with a customer key could be read without it,
+  and a locked object could be deleted. The full list is in [limits](docs/limits.md).
+- A value S3 does not know is refused: `ServerSideEncryption="aes256"`, unknown `ObjectOwnership`, `ChecksumType`, `ACL` on
+  `CreateBucket`, `EncodingType` on every listing, lifecycle `Status`.
+- The tests are stories: [docs/stories.md](docs/stories.md) lists what the simulator is checked to do.
+- [docs/limits.md](docs/limits.md) is rewritten from a new check of its entries.
+
+### Fixed
+- A multipart upload takes its version id and its place in the history from the moment it was started, so an object written in
+  between stays the latest version (3 recordings).
+- `ListObjectVersions` with a `Delimiter` lost versions between pages when a page ended with a group (recorded).
+- `GetObject` with `PartNumber` returns the checksum of that part (2 recordings); `~` is encoded in listings with
+  `EncodingType="url"`; `DeleteBucket` of a versioned bucket has S3's message (recorded).
+- The `Expiration` header follows tags, sizes and `And` in a lifecycle filter; it looked at the prefix only.
+- A date given as text such as `"2026-01-31"` and a completed part without `PartNumber` ended in a Python error. Altering
+  the recorded requests at random, 90,388 times, finds no Python error now.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
