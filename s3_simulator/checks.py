@@ -9,6 +9,11 @@ NOT_SIMULATED = (
     "WriteOffsetBytes", "IfMatchInitiatedTime", "IfMatchLastModifiedTime", "IfMatchSize", "BucketNamespace",
     "AnnotationDirective", "ChecksumMD5", "ChecksumSHA512", "ChecksumXXHASH64", "ChecksumXXHASH3", "ChecksumXXHASH128")
 
+# the event types a bucket sends here
+NOTIFIED = ("s3:ObjectCreated:*", "s3:ObjectCreated:Put", "s3:ObjectCreated:Post", "s3:ObjectCreated:Copy",
+            "s3:ObjectCreated:CompleteMultipartUpload", "s3:ObjectRemoved:*", "s3:ObjectRemoved:Delete",
+            "s3:ObjectRemoved:DeleteMarkerCreated")
+
 ENUMS = {
     "ServerSideEncryption": ("AES256", "aws:kms", "aws:kms:dsse"),
     "ObjectOwnership": ("BucketOwnerPreferred", "ObjectWriter", "BucketOwnerEnforced"),

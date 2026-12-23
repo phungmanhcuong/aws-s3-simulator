@@ -3,7 +3,7 @@
 ## Not simulated
 
 Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: explicit ACL grants
-(canned ACLs are simulated), replication, notifications, website configuration, Select, inventory, analytics, access points,
+(canned ACLs are simulated), replication, website configuration, Select, inventory, analytics, access points,
 presigned POST (`generate_presigned_post`), `RestoreObject`, and `GetObjectAttributes` (real S3 refused it for the account the
 recordings were made with, so its answers could not be recorded).
 
@@ -16,6 +16,9 @@ So does an option with an effect the simulator does not have:
 - conditions on size or time for a delete (`IfMatchSize`, `IfMatchLastModifiedTime`, `IfMatchInitiatedTime`, and `Size` or
   `LastModifiedTime` in `DeleteObjects`);
 - `AnnotationDirective` of `CopyObject`, and the checksums MD5 (`ChecksumMD5`), SHA-512 and XXHash.
+
+Bucket notifications are sent for objects created and removed. Other event types (tagging, ACL, lifecycle, restore,
+replication) and `EventBridgeConfiguration` raise `NotSimulated`.
 
 aiobotocore / aioboto3 / s3fs clients are not answered ([FAQ](faq.md)).
 
@@ -35,11 +38,12 @@ aiobotocore / aioboto3 / s3fs clients are not answered ([FAQ](faq.md)).
 | Lifecycle | Rules are stored and the `Expiration` header is computed; objects are never expired or moved |
 | Default encryption | Stored and returned; objects are kept as given |
 | `RequestPayer`, `OptionalObjectAttributes`, `SSEKMSEncryptionContext`, `BypassGovernanceRetention`, `ConfirmRemoveSelfBucketAccess` | Accepted without effect: no requester-pays buckets, archive restores, KMS or locks exist here |
+| Notifications | Sent before the request that caused them returns, in order and once; real S3 needs seconds, and may repeat or reorder them. Queue, topic and function policies are not checked. Names, ids and addresses in the event are placeholders |
 | Error fields beyond code and message | `ArgumentName` and similar fields are set for some errors; they were not compared |
 
 ## Not checked against AWS yet
 
-0.4.0 and 0.4.1 were written without access to an AWS account. These answers follow neighbouring recordings or the S3 documentation; no
+0.4.0 to 0.5.0 were written without access to an AWS account. These answers follow neighbouring recordings or the S3 documentation; no
 recording shows them:
 
 | Topic | What the simulator does |
@@ -50,6 +54,8 @@ recording shows them:
 | `CopySourceIf*` of `UploadPartCopy` | As recorded for `CopyObject` |
 | The checksum of a part in `CopyPartResult`, when the upload names an algorithm | As for `UploadPart` |
 | A wrong part checksum in `CompleteMultipartUpload`, and a wrong checksum of the whole object | `InvalidPart`, and `BadDigest` as for `PutObject` |
+| Event notifications: the event document, `s3:TestEvent`, the errors of a wrong configuration | As the S3 user guide describes them |
+| `DeleteObject` of a key that does not exist, in a bucket without versioning | No notification |
 | `MpuObjectSize` that is not the size of the parts | `InvalidRequest`, own wording |
 | A lifecycle rule with tags, sizes or `And` in its filter | The `Expiration` header appears only on objects the whole filter covers |
 | `HeadObject` with `PartNumber` on an object with part checksums | No checksum of the part (recorded for `GetObject` only) |

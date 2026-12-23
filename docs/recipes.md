@@ -163,3 +163,24 @@ with Simulator():
 
 The simulated account is `123456789012`: that value passes, any other 12-digit account is `AccessDenied`, and a
 value that is not 12 digits is `InvalidBucketOwnerAWSAccountID`, as recorded.
+
+## React to an upload
+
+A bucket can tell a queue, a topic or a function about its objects. A plain function is enough to test the wiring:
+
+```python
+seen = []
+with Simulator(lambda_={"resize": lambda event, context: seen.append(event)}):
+    s3 = client()
+    s3.create_bucket(Bucket="photos")
+    s3.put_bucket_notification_configuration(Bucket="photos", NotificationConfiguration={
+        "LambdaFunctionConfigurations": [{
+            "LambdaFunctionArn": "arn:aws:lambda:us-east-1:123456789012:function:resize",
+            "Events": ["s3:ObjectCreated:*"],
+            "Filter": {"Key": {"FilterRules": [{"Name": "suffix", "Value": ".jpg"}]}}}]})
+    s3.put_object(Bucket="photos", Key="cat.jpg", Body=b"...")
+    assert seen[0]["Records"][0]["s3"]["object"]["key"] == "cat.jpg"
+```
+
+With `Simulator(sqs=queues)`, where `queues` is a started aws-sqs-simulator `Simulator`, the message arrives in that queue; the
+same goes for `sns=` and `lambda_=`. `sim.notifications` holds every message, with or without a receiver.

@@ -18,9 +18,10 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Optional
 
-from . import checks
+from . import checks, notifications
 from .acl import CANNED, Acls, check_bucket_name
 from .config import Config
+from .notifications import Notifications
 
 STORAGE_CLASSES = {"STANDARD", "REDUCED_REDUNDANCY", "STANDARD_IA", "ONEZONE_IA", "INTELLIGENT_TIERING", "GLACIER",
                    "DEEP_ARCHIVE", "GLACIER_IR", "EXPRESS_ONEZONE"}
@@ -260,8 +261,12 @@ HEADER_PARAMS = ("CacheControl", "ContentDisposition", "ContentEncoding", "Conte
                  "Expires")
 
 
-class Engine(Config, Acls):
+class Engine(Config, Acls, Notifications):
     def __init__(self, clock=None):
+        self.targets: dict = {}            # "sqs", "sns", "lambda" -> where notifications go
+        self.sent: list = []               # every notification, for tests to read
+        self.events: list = []             # what the running request did, sent when it has succeeded
+        self.sequencer = 0x5F0000000000    # grows with every event of an object
         self.buckets: dict = {}
         self.clock = clock or Clock()
 
@@ -270,7 +275,7 @@ class Engine(Config, Acls):
         method = getattr(self, "op_" + operation, None)
         if method is None:
             raise NotSimulated(f"s3.{operation} is not simulated")
-        refused = checks.not_simulated(params)
+        refused = checks.not_simulated(params) + notifications.not_simulated(params)
         if refused:
             raise NotSimulated(f"{operation} with {', '.join(refused)}")
         wrong = checks.bad_value(params)
@@ -282,7 +287,10 @@ class Engine(Config, Acls):
                           ArgumentName="encoding-type", ArgumentValue=params["EncodingType"])
         self._check_expected_owner({**params, "_listing": operation == "ListObjectsV2"},
                                    head=operation in ("HeadObject", "HeadBucket"))
-        return method(params, request)
+        self.events = []
+        answer = method(params, request)
+        self._announce()
+        return answer
 
     def _bucket(self, params: dict) -> Bucket:
         b = self.buckets.get(params["Bucket"])
@@ -523,6 +531,7 @@ class Engine(Config, Acls):
         sse = self._sse_kms(p, request, b)
         v = self._store(b, self._make(b, p["Key"], data, p, request,
                                       etag='"%s"' % secrets.token_hex(16) if sse else None))   # SSE-KMS: no MD5 ETag
+        self._happened(b, "ObjectCreated:Put", v.key, v)
         v.__dict__["_grants"], v.__dict__["_sse"] = acl, sse
         out = {**self._expiration(b, v), "ETag": v.etag,
                f"Checksum{v.checksum_algorithm}": v.checksum_value, "ChecksumType": v.checksum_type,
@@ -690,16 +699,19 @@ class Engine(Config, Acls):
             for v in versions:
                 if v.version_id == version_id:
                     versions.remove(v)
+                    self._happened(b, "ObjectRemoved:Delete", key, v)
                     if not versions:
                         b.keys.pop(key, None)
                     return {"DeleteMarker": True, "VersionId": version_id} if v.delete_marker else \
                         {"VersionId": version_id}
             return {"VersionId": version_id}
         if b.versioning is None:
-            b.keys.pop(key, None)
+            if b.keys.pop(key, None):
+                self._happened(b, "ObjectRemoved:Delete", key)
             return {}
         marker = Version(key=key, version_id="null", last_modified=self.clock(), delete_marker=True)
         self._store(b, marker)
+        self._happened(b, "ObjectRemoved:DeleteMarkerCreated", key, marker)
         return {"DeleteMarker": True, "VersionId": marker.version_id}
 
     def _if_match(self, b: Bucket, key: str, wanted: Optional[str]):
@@ -835,6 +847,7 @@ class Engine(Config, Acls):
                                         etag='"%s"' % secrets.token_hex(16) if sse else
                                         None if "-" in s.etag or s.__dict__.get("_sse") else s.etag,
                                         algorithm=p.get("ChecksumAlgorithm") or s.checksum_algorithm))
+        self._happened(dst, "ObjectCreated:Copy", v.key, v)
         v.__dict__["_grants"] = copy_acl
         v.__dict__["_sse"] = sse
         out = {"ServerSideEncryption": "AES256", **(sse or {}),
@@ -1202,6 +1215,7 @@ class Engine(Config, Acls):
             if value.split("-")[0] != whole:
                 raise S3Error(400, "BadDigest", f"The {a} you specified did not match the calculated checksum.")
         v = self._store_upload(b, self._make(b, up.key, data, up.attrs, request, etag=etag, algorithm=alg), up)
+        self._happened(b, "ObjectCreated:CompleteMultipartUpload", v.key, v)
         v.part_sizes = [len(up.parts[n][1]) for n in numbers]
         v.__dict__["_grants"], v.__dict__["_sse"] = up.attrs.get("_grants"), up.attrs.get("_sse")
         if up.attrs.get("_ctype") == "COMPOSITE":         # the checksum of the part checksums, and the part count

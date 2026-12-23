@@ -25,10 +25,14 @@ class Simulator:
 
         with Simulator() as s3sim:
             boto3.client("s3").create_bucket(Bucket="demo")
+
+    sqs, sns, lambda_: who gets the event notifications of the buckets: a started simulator of that service, a boto3
+    client, or for lambda_ a dict {function name: callable(event, context)}. Without them the notifications are only kept.
     """
 
-    def __init__(self, clock=None):
+    def __init__(self, clock=None, sqs=None, sns=None, lambda_=None):
         self.engine = Engine(clock=clock)
+        self.engine.targets = {"sqs": sqs, "sns": sns, "lambda": lambda_}      # where event notifications go
         self.clock = self.engine.clock       # a Clock (advance(seconds)), or the function you gave
         self.calls: list = []
         self._failures: list = []          # (operation or "*", S3Error) for fail_next
@@ -87,10 +91,17 @@ class Simulator:
         self._failures += [(operation, S3Error(status, code, message))] * times
 
     def reset(self):
-        """Drop every bucket, object, upload and recorded call; keep the clock."""
+        """Drop every bucket, object, upload, notification and recorded call; keep the clock and the targets."""
+        targets = self.engine.targets
         self.engine = Engine(clock=self.engine.clock)
+        self.engine.targets = targets
         self.calls.clear()
         self._failures.clear()
+
+    @property
+    def notifications(self) -> list:
+        """Every event notification the buckets sent, oldest first, also those whose service has no simulator here."""
+        return self.engine.sent
 
     def __exit__(self, *exc):
         self.stop()
