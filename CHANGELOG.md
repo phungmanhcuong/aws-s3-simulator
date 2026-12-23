@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-23
+
+### Added
+- Event notifications: `PutBucketNotificationConfiguration` and `GetBucketNotificationConfiguration`, with prefix and suffix
+  filters, for objects created and removed. `Simulator(sqs=, sns=, lambda_=)` names who receives them: the simulators of this
+  family, boto3 clients, or plain functions. Every notification is also kept in `sim.notifications`.
+
 ## [0.4.1] - 2026-12-23
 
 ### Fixed

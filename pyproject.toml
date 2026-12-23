@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aws-s3-simulator"
-version = "0.4.1"
+version = "0.5.0"
 description = "Amazon S3 in memory for boto3, with the responses and errors of real S3: every behaviour is checked against recordings of the real service"
 readme = "README.md"
 license = "Apache-2.0"
@@ -14,7 +14,8 @@ dependencies = ["boto3>=1.36"]
 keywords = ["s3", "aws", "boto3", "simulator", "emulator", "testing", "mock"]
 
 [project.optional-dependencies]
-test = ["pytest>=7", "requests>=2", "mockkit @ git+https://github.com/phungmanhcuong/mockkit@v0.8.0"]
+test = ["pytest>=7", "requests>=2", "mockkit @ git+https://github.com/phungmanhcuong/mockkit@v0.8.0",
+        "aws-sqs-simulator @ git+https://github.com/phungmanhcuong/aws-sqs-simulator@v0.3.1"]
 compare = ["moto[s3]>=5"]
 
 [project.entry-points.pytest11]

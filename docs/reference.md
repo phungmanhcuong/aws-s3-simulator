@@ -3,17 +3,19 @@
 ## `Simulator`
 
 ```python
-Simulator(clock=None)
+Simulator(clock=None, sqs=None, sns=None, lambda_=None)
 ```
 
 | Member | Meaning |
 |---|---|
 | `clock` | A `Clock` (call it for the time; `advance(seconds)` moves it), or the function returning an aware `datetime` you passed. Gives `LastModified`, `Initiated`, bucket creation dates, and presigned-URL expiry |
+| `sqs`, `sns`, `lambda_` | Who receives the buckets' event notifications: a started simulator of that service, a boto3 client, or for `lambda_` a dict `{function name or ARN: callable(event, context)}` |
+| `notifications` | Every notification sent so far, also without a receiver: `destination`, `event`, `key`, `body`, `json` |
 | `start()` / `stop()` | Begin and end serving S3 calls; also `with Simulator():` |
 | `calls` | The calls served so far: `[(operation name, parameters), ...]`, presigned requests included |
 | `http(method, url, body=None, headers=None)` | Answer an HTTP request for a presigned URL: `HttpResponse(status, headers, body)`. See below |
 | `requests_adapter()` | A `requests` transport adapter that sends every request to `http()` |
-| `reset()` | Drop every bucket, object, upload, pending `fail_next` and recorded call; keep the clock |
+| `reset()` | Drop every bucket, object, upload, notification, pending `fail_next` and recorded call; keep the clock and the receivers |
 | `fail_next(operation="*", code="SlowDown", message=..., status=503, times=1)` | Make the next call of that operation (any, with `"*"`) fail with this error, before it reaches a bucket |
 | `engine` | The in-memory state (`engine.buckets`); internal, may change between versions |
 
@@ -55,6 +57,7 @@ region us-east-1 in the environment for the test) and `s3_client` (a boto3 clien
 | Versioning | `PutBucketVersioning`, `GetBucketVersioning` |
 | ACLs | `GetBucketAcl`, `PutBucketAcl`, `GetObjectAcl`, `PutObjectAcl` (canned ACLs; explicit grants raise `NotSimulated`) |
 | Tagging | `PutObjectTagging`, `GetObjectTagging`, `DeleteObjectTagging`, `PutBucketTagging`, `GetBucketTagging`, `DeleteBucketTagging` |
+| Event notifications | `PutBucketNotificationConfiguration`, `GetBucketNotificationConfiguration` (objects created and removed; see [notifications](recipes.md#react-to-an-upload)) |
 | Bucket configuration | `PutBucketPolicy`, `GetBucketPolicy`, `DeleteBucketPolicy`, `PutBucketCors`, `GetBucketCors`, `DeleteBucketCors`, `PutBucketLifecycleConfiguration`, `GetBucketLifecycleConfiguration`, `DeleteBucketLifecycle`, `PutBucketEncryption`, `GetBucketEncryption`, `DeleteBucketEncryption`, `PutPublicAccessBlock`, `GetPublicAccessBlock`, `DeletePublicAccessBlock`, `PutBucketOwnershipControls`, `GetBucketOwnershipControls`, `DeleteBucketOwnershipControls` (stored and returned as recorded; policies and CORS rules are not enforced) |
 
 Any other operation raises `NotSimulated`.

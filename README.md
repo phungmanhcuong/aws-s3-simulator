@@ -35,7 +35,7 @@ and those recordings are the test suite.
 ## Installation
 
 ```bash
-pip install "aws-s3-simulator @ git+https://github.com/phungmanhcuong/aws-s3-simulator@v0.4.1"
+pip install "aws-s3-simulator @ git+https://github.com/phungmanhcuong/aws-s3-simulator@v0.5.0"
 ```
 
 Python 3.10+. The only dependency is `boto3`.

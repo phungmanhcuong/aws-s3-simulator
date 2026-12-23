@@ -5,11 +5,12 @@
 |---|---:|---:|---:|---:|---:|
 | Agreement with real S3 | 3 | 15 | 15 | 0 | 0 |
 | Documentation | 5 | 25 | 25 | 0 | 0 |
+| Event notifications | 9 | 13 | 13 | 0 | 0 |
 | Nothing is ignored silently | 9 | 32 | 32 | 0 | 0 |
 | Presigned URLs and test helpers | 7 | 9 | 9 | 0 | 0 |
 | Using boto3 with the simulator | 7 | 7 | 7 | 0 | 0 |
 | Working on this repository | 1 | 1 | 1 | 0 | 0 |
-| **Total** | 32 | 89 | 89 | 0 | 0 |
+| **Total** | 41 | 102 | 102 | 0 | 0 |
 
 ## Agreement with real S3
 
@@ -87,22 +88,22 @@ generated parts equal what tools/gen_docs.py writes now, and the reference lists
 
 | Example | page | Result |
 |---|---|---|
-| README.md | README.md | ✅ |
-| CHANGELOG.md | CHANGELOG.md | ✅ |
-| CONTRIBUTING.md | CONTRIBUTING.md | ✅ |
-| SECURITY.md | SECURITY.md | ✅ |
-| docs/comparison.md | docs/comparison.md | ✅ |
-| docs/errors.md | docs/errors.md | ✅ |
-| docs/faq.md | docs/faq.md | ✅ |
-| docs/getting-started.md | docs/getting-started.md | ✅ |
-| docs/how-it-works.md | docs/how-it-works.md | ✅ |
-| docs/limits.md | docs/limits.md | ✅ |
-| docs/migrating.md | docs/migrating.md | ✅ |
-| docs/real-s3-findings.md | docs/real-s3-findings.md | ✅ |
-| docs/recipes.md | docs/recipes.md | ✅ |
-| docs/reference.md | docs/reference.md | ✅ |
-| docs/related.md | docs/related.md | ✅ |
-| docs/stories.md | docs/stories.md | ✅ |
+| README.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/README.md | ✅ |
+| CHANGELOG.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/CHANGELOG.md | ✅ |
+| CONTRIBUTING.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/CONTRIBUTING.md | ✅ |
+| SECURITY.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/SECURITY.md | ✅ |
+| docs/comparison.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/comparison.md | ✅ |
+| docs/errors.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/errors.md | ✅ |
+| docs/faq.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/faq.md | ✅ |
+| docs/getting-started.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/getting-started.md | ✅ |
+| docs/how-it-works.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/how-it-works.md | ✅ |
+| docs/limits.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/limits.md | ✅ |
+| docs/migrating.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/migrating.md | ✅ |
+| docs/real-s3-findings.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/real-s3-findings.md | ✅ |
+| docs/recipes.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/recipes.md | ✅ |
+| docs/reference.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/reference.md | ✅ |
+| docs/related.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/related.md | ✅ |
+| docs/stories.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/stories.md | ✅ |
 
 <details><summary>Details</summary>
 
@@ -133,8 +134,8 @@ generated parts equal what tools/gen_docs.py writes now, and the reference lists
 
 | Example | path | Result |
 |---|---|---|
-| docs/comparison.md | docs/comparison.md | ✅ |
-| README.md | README.md | ✅ |
+| docs/comparison.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/docs/comparison.md | ✅ |
+| README.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-s3-simulator/README.md | ✅ |
 
 <details><summary>Details</summary>
 
@@ -173,6 +174,139 @@ generated parts equal what tools/gen_docs.py writes now, and the reference lists
 <details><summary>Details</summary>
 
 - Test: [`tests/test_docs.py`](../tests/test_docs.py) `test_every_python_block_runs`
+
+</details>
+
+## Event notifications
+
+Event notifications: a bucket tells a queue, a topic or a function what happened to its objects.
+
+### ✅ The usual start of a processing pipeline: a file arrives, a worker finds a message about it
+
+- **Given** a bucket that reports new .jpg objects under in/ to a queue
+- **Then** the queue has S3's test message
+- **When** one object that fits and two that do not are uploaded
+- **Then** there is one message, about the first; its key is URL-encoded, as S3 sends it
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_an_upload_puts_a_message_in_the_queue`
+
+</details>
+
+### ✅ A plain Python function can stand in for the Lambda function
+
+- **Given** a bucket that invokes a function for each new object
+- **When** an object is uploaded
+- **Then** the function was called once, with the event of that object, and without a test message
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_a_function_gets_the_event`
+
+</details>
+
+### ✅ Through a topic one upload can reach many subscribers
+
+- **Given** a bucket that reports to a topic
+- **When** an object is uploaded
+- **Then** two messages were published: S3's test message and the event
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_a_topic_gets_the_event`
+
+</details>
+
+### ✅ The event name tells how the object came or went. No other simulator is needed to test that
+
+- **Given** a versioned bucket that reports everything it can, and no simulator of the queue
+- **When** objects are put, copied, uploaded in parts and deleted
+- **Then** sim.notifications has one event for each
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_every_way_to_write_or_remove_an_object`
+
+</details>
+
+### ✅ A failed request, or a delete that removes nothing, sends no event
+
+- **Given** a bucket with an object, that reports everything it can
+- **When** a conditional put fails
+- **Then** nothing was sent
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_what_does_not_happen_is_not_reported`
+
+</details>
+
+### ✅ An empty configuration ends the notifications
+
+- **Given** a bucket that reports to a queue
+- **Then** the configuration is returned, with an id S3 made up
+- **When** an empty configuration is put and an object uploaded
+- **Then** nothing was sent, and there is no configuration
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_the_configuration_can_be_read_and_removed`
+
+</details>
+
+### ✅ A mistake shows when the bucket is configured, not when the first message is missing
+
+- **Given** a bucket, and a queue named uploads
+- **When** the configuration is put
+- **Then** it is an InvalidArgument
+
+*Steps shown for the example (overlapping).*
+
+| Example | config | message | Result |
+|---|---|---|---|
+| overlapping | [{'QueueArn': 'arn:aws:sqs:us-east-1:123456789012:uploads', 'Events': ['s3:ObjectCreated:*'], 'Filter': {'Key': {'FilterRules': [{'Name': 'prefix', 'Value': 'in/'}, {'Name': 'suffix', 'Value': ''}]}}}, {'QueueArn': 'arn:aws:sqs:us-east-1:123456789012:uploads', 'Events': ['s3:ObjectCreated:Put'], 'Filter': {'Key': {'FilterRules': [{'Name': 'prefix', 'Value': 'in/a'}, {'Name': 'suffix', 'Value': ''}]}}}] | ambiguously defined | ✅ |
+| fifo | [{'QueueArn': 'arn:aws:sqs:us-east-1:123456789012:uploads.fifo', 'Events': ['s3:ObjectCreated:*']}] | FIFO | ✅ |
+| arn-of-a-topic | [{'QueueArn': 'arn:aws:sns:us-east-1:123456789012:uploads', 'Events': ['s3:ObjectCreated:*']}] | not well formed | ✅ |
+| missing-queue | [{'QueueArn': 'arn:aws:sqs:us-east-1:123456789012:uploads-2', 'Events': ['s3:ObjectCreated:*']}] | Unable to validate | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_a_configuration_s3_refuses`
+
+</details>
+
+### ✅ Nobody waits for an event that never comes
+
+- **Given** a bucket
+- **When** s3:ObjectTagging is configured
+- **Then** NotSimulated is raised
+
+*Steps shown for the example (event-type).*
+
+| Example | config | name | Result |
+|---|---|---|---|
+| event-type | {'QueueConfigurations': [{'QueueArn': 'arn:aws:sqs:us-east-1:123456789012:uploads', 'Events': ['s3:ObjectTagging:*']}]} | s3:ObjectTagging | ✅ |
+| event-bridge | {'EventBridgeConfiguration': {}} | EventBridgeConfiguration | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_an_event_that_is_not_simulated`
+
+</details>
+
+### ✅ One simulator can serve many tests
+
+- **Given** a simulator with a function as a target, after a notification
+- **When** it is reset
+- **Then** the notifications are gone
+- **When** it is reset
+- **Then** the notifications are gone
+- **Then** the function was still called after the first reset
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_notifications.py`](../tests/test_notifications.py) `test_reset_keeps_the_targets`
 
 </details>
 
@@ -368,9 +502,9 @@ What the simulator offers besides the operations: presigned URLs through http(),
 
 | Example | config | Result |
 |---|---|---|
-| v4-virtual | <botocore.config.Config object at 0xffffa541ae40> | ✅ |
-| v4-path | <botocore.config.Config object at 0xffffa5431310> | ✅ |
-| v2 | <botocore.config.Config object at 0xffffa5431450> | ✅ |
+| v4-virtual | <botocore.config.Config object at 0xffff9c31fa10> | ✅ |
+| v4-path | <botocore.config.Config object at 0xffff9c155d10> | ✅ |
+| v2 | <botocore.config.Config object at 0xffff9c155e50> | ✅ |
 
 <details><summary>Details</summary>
 
