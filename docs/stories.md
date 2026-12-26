@@ -502,9 +502,9 @@ What the simulator offers besides the operations: presigned URLs through http(),
 
 | Example | config | Result |
 |---|---|---|
-| v4-virtual | <botocore.config.Config object at 0xffff9c31fa10> | ✅ |
-| v4-path | <botocore.config.Config object at 0xffff9c155d10> | ✅ |
-| v2 | <botocore.config.Config object at 0xffff9c155e50> | ✅ |
+| v4-virtual | <botocore.config.Config object at 0xffff7a86ba10> | ✅ |
+| v4-path | <botocore.config.Config object at 0xffff7a6a1d10> | ✅ |
+| v2 | <botocore.config.Config object at 0xffff7a6a1e50> | ✅ |
 
 <details><summary>Details</summary>
 

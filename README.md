@@ -124,6 +124,7 @@ Held-out scenarios (40 scenarios, 415 calls; the engine was frozen before they w
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, pytest fixtures, clients and resources, time |
 | [Recipes](docs/recipes.md) | Presigned URLs, conditional writes, ACLs, versions, multipart, listing buckets, throttling |
+| [A pipeline with other simulators](https://github.com/phungmanhcuong/aws-lambda-simulator/blob/main/docs/recipes.md#a-pipeline-upload-queue-function-table) | An S3 upload, an SQS queue, a Lambda function and a DynamoDB table in one test |
 | [Migrating](docs/migrating.md) | From moto or LocalStack; using it next to moto |
 | [Reference](docs/reference.md) | The operations, `Simulator`, presigned URLs, behaviour covered |
 | [Errors](docs/errors.md) | Which code and status for which situation; `NotSimulated` |
